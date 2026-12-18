@@ -14,13 +14,10 @@ function erf(x) {
 function normalCDF(z) { return 0.5 * (1 + erf(z / Math.SQRT2)); }
 
 function calcTizhooshanMetrics({ totalQ, correct, wrong, blank }) {
-    // فرمول 3-1
     const raw = (3 * correct) - (1 * wrong);
     const maxRaw = 3 * totalQ;
     const percent = (raw / maxRaw) * 100;
 
-    // جامعه آماری: کشوری (120k) و استانی (8.5k)
-    // میانگین‌ها فرضی و منطقی برای تیزهوشان
     const country = { participants: 120000, mean: 48, std: 18 };
     const province = { participants: 8500, mean: 50, std: 17 };
 

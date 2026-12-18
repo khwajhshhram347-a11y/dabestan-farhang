@@ -3,239 +3,518 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>سامانه آزمون هوشمند - دبستان فرهنگ</title>
+  <title>آزمون آنلاین | دبستان فرهنگ</title>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    body { font-family: 'Vazirmatn', sans-serif; background-color: #f8fafc; }
+    body { font-family: 'Vazirmatn', 'Tahoma', sans-serif; }
+
+    .frac {
+      display: inline-block;
+      vertical-align: middle;
+      text-align: center;
+      margin: 0 4px;
+      font-size: 1.05em;
+    }
+    .frac .num {
+      display: block;
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 6px 1px 6px;
+      line-height: 1.2;
+    }
+    .frac .den {
+      display: block;
+      padding: 1px 6px 0 6px;
+      line-height: 1.2;
+    }
+
+    .option-label.selected {
+      background: rgba(99, 102, 241, 0.2) !important;
+      border-color: rgb(99, 102, 241) !important;
+    }
+
+    @keyframes pulseRed {
+      0%, 100% { color: #f43f5e; }
+      50% { color: #fda4af; }
+    }
+    .timer-warning {
+      animation: pulseRed 1s infinite;
+    }
   </style>
 </head>
-<body class="min-h-screen text-slate-800 flex flex-col items-center justify-start p-4">
+<body class="bg-slate-900 text-slate-100 min-h-screen flex items-center justify-center p-4">
 
-  <!-- Header -->
-  <header class="w-full max-w-2xl bg-white shadow-sm rounded-3xl p-5 mb-6 flex justify-between items-center border border-slate-100">
-    <div>
-      <h1 class="text-lg font-black text-indigo-900">دبستان فرهنگ - آزمون آنلاین</h1>
-      <p id="topStudentMeta" class="text-xs text-slate-500 mt-1">لطفاً مشخصات و پین‌کد را وارد نمایید</p>
+  <!-- کارت ورود -->
+  <div class="w-full max-w-md bg-slate-800 p-6 rounded-2xl shadow-xl border border-slate-700" id="loginCard">
+    <div class="text-center mb-6">
+      <div class="text-4xl mb-2">🏫</div>
+      <h1 class="text-xl font-bold">آزمون آنلاین دبستان فرهنگ</h1>
+      <p class="text-sm text-slate-400 mt-1">نام و پین‌کد ۵ رقمی آزمون را وارد کنید.</p>
     </div>
-    <div id="timerContainer" class="hidden bg-red-50 text-red-600 px-4 py-2 rounded-2xl text-sm font-bold border border-red-100 flex items-center gap-2">
-      ⏱️ <span id="timerTxt">00:00</span>
-    </div>
-  </header>
-
-  <!-- Login Step -->
-  <main id="loginStep" class="w-full max-w-md bg-white rounded-3xl p-8 shadow-sm border border-slate-100 space-y-5">
-    <div class="text-center space-y-2">
-      <h2 class="text-xl font-black text-slate-900">ورود دانش‌آموز به جلسه</h2>
-      <p class="text-xs text-slate-500">پین‌کد ۵ رقمی دریافتی از معلم را وارد کنید</p>
-    </div>
-
-    <div id="errorBox" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs p-3 rounded-2xl text-center font-bold"></div>
-
     <div class="space-y-4">
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">نام و نام خانوادگی:</label>
-        <input id="stuName" type="text" placeholder="مثال: علی رضایی" class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium">
+        <label class="block text-sm font-medium mb-1">نام و نام خانوادگی</label>
+        <input type="text" id="stuName" class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 focus:outline-none focus:border-indigo-500" placeholder="مثلاً علی رضایی">
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">کد دانش‌آموزی (شناسه):</label>
-        <input id="stuId" type="text" placeholder="مثال: 140201" class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium">
+        <label class="block text-sm font-medium mb-1">پین‌کد آزمون</label>
+        <input type="text" id="stuPin" maxlength="5" inputmode="numeric" class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 focus:outline-none focus:border-indigo-500 text-center tracking-widest text-lg font-mono" placeholder="12345">
       </div>
+      <div id="statusMsg" class="text-xs text-center text-amber-400 font-mono hidden"></div>
+      <button id="btnStart" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 font-bold rounded-xl transition shadow-lg shadow-indigo-600/30">
+        ورود و شروع آزمون
+      </button>
+    </div>
+  </div>
+
+  <!-- کارت آزمون -->
+  <div class="w-full max-w-3xl bg-slate-800 p-6 rounded-2xl shadow-xl border border-slate-700 hidden" id="examCard">
+
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4 pb-3 border-b border-slate-700">
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">پایه تحصیلی:</label>
-        <select id="stuGrade" class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium">
-          <option value="6">ششم ابتدایی (تیزهوشان)</option>
-          <option value="5">پنجم ابتدایی</option>
-        </select>
+        <h2 id="examTitle" class="text-lg font-bold">عنوان آزمون</h2>
+        <p id="studentDisplay" class="text-xs text-slate-400 mt-1"></p>
+        <p id="examMeta" class="text-xs text-slate-500 mt-1"></p>
       </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">پین کد آزمون:</label>
-        <input id="stuPin" type="text" maxlength="5" placeholder="مثال: GAPGPTMASKTOKENolp04t2241X0X یا کد ۵ رقمی" class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono tracking-widest text-center font-bold">
+      <div class="text-left bg-slate-900/60 px-4 py-2 rounded-xl border border-slate-700">
+        <div class="text-[10px] text-slate-400 mb-0.5">⏱ کل آزمون</div>
+        <div id="totalTimer" class="text-xl font-mono font-bold text-amber-400">--:--</div>
       </div>
     </div>
 
-    <button id="btnStart" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-indigo-200 transition text-sm">
-      ورود به آزمون و شروع
-    </button>
-  </main>
-
-  <!-- Exam Step (Hidden initially) -->
-  <div id="examStep" class="w-full max-w-2xl hidden space-y-4">
-    <div class="bg-indigo-900 text-white p-5 rounded-3xl shadow-md flex justify-between items-center">
-      <h2 id="topExamTitle" class="text-base font-black">عنوان آزمون</h2>
-      <span class="text-xs bg-indigo-800 px-3 py-1.5 rounded-xl font-medium">آزمون آنلاین فعال</span>
+    <div class="mb-4">
+      <div class="flex justify-between items-center mb-1.5">
+        <span class="text-xs text-slate-400">
+          سوال <span id="currentQNum" class="font-bold text-indigo-400 text-sm">۱</span> از <span id="totalQNum" class="font-bold text-slate-300">--</span>
+        </span>
+        <div class="flex items-center gap-2 bg-slate-900/60 px-3 py-1 rounded-lg border border-slate-700">
+          <span class="text-[10px] text-slate-400">⏱ این سوال:</span>
+          <span id="questionTimer" class="text-base font-mono font-bold text-emerald-400">--</span>
+        </div>
+      </div>
+      <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden">
+        <div id="progressBar" class="bg-indigo-500 h-full transition-all duration-300" style="width: 0%"></div>
+      </div>
     </div>
 
-    <!-- Questions Container -->
-    <div id="questionsContainer" class="space-y-4"></div>
+    <div id="questionCard" class="bg-slate-900 p-5 rounded-xl border border-slate-700">
+      <p class="text-center text-slate-400 py-6">در حال بارگذاری...</p>
+    </div>
 
-    <!-- Submit Button -->
-    <button id="btnFinish" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 rounded-3xl shadow-lg shadow-emerald-200 transition text-base">
-      ثبت نهایی و اتمام آزمون
+    <div class="flex gap-3 mt-6">
+      <button id="btnPrev" class="flex-1 py-2.5 bg-slate-700 hover:bg-slate-600 font-bold rounded-xl transition disabled:opacity-40 disabled:cursor-not-allowed">
+        ← سوال قبل
+      </button>
+      <button id="btnNext" class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-500 font-bold rounded-xl transition disabled:opacity-40 disabled:cursor-not-allowed">
+        سوال بعد →
+      </button>
+    </div>
+
+    <button id="btnFinish" class="w-full mt-3 py-3 bg-emerald-600 hover:bg-emerald-500 font-bold rounded-xl transition shadow-lg shadow-emerald-600/30">
+      ثبت نهایی و پایان آزمون
     </button>
   </div>
 
-  <!-- Scripts -->
-  <script src="question-bank.js"></script>
-  <script src="exam-engine.js"></script>
-  <script src="scoring.js"></script>
+  <script src="supabase-client.js"></script>
   <script>
-    let activeStudent = null;
     let activeExam = null;
+    let questions = [];
+    let questionTimes = [];
     let studentAnswers = {};
-    let isFinished = false;
-    let timerInterval = null;
+    let currentIndex = 0;
+    let examActive = false;
+    let currentStudentName = "";
+    let liveSessionId = null;
+    let studentId = "stu_" + Math.random().toString(36).slice(2, 10);
+
+    let totalTimerInterval = null;
+    let remainingTotalSeconds = 0;
+
+    let questionTimerInterval = null;
+    let remainingQuestionSeconds = 0;
 
     const btnStart = document.getElementById("btnStart");
-    const errorBox = document.getElementById("errorBox");
+    const loginCard = document.getElementById("loginCard");
+    const examCard = document.getElementById("examCard");
+    const statusMsg = document.getElementById("statusMsg");
+    const totalTimerEl = document.getElementById("totalTimer");
+    const questionTimerEl = document.getElementById("questionTimer");
+    const examMetaEl = document.getElementById("examMeta");
+    const questionCard = document.getElementById("questionCard");
+    const progressBar = document.getElementById("progressBar");
+    const currentQNum = document.getElementById("currentQNum");
+    const totalQNum = document.getElementById("totalQNum");
+    const btnPrev = document.getElementById("btnPrev");
+    const btnNext = document.getElementById("btnNext");
 
-    function showError(msg) {
-      errorBox.textContent = msg;
-      errorBox.classList.remove("hidden");
+    // ==================== ضدتقلب ====================
+    function logViolation(type, detail) {
+      if (!examActive) return;
+
+      const item = {
+        student_name: currentStudentName,
+        type: type,
+        detail: detail || "",
+        created_at: new Date().toISOString()
+      };
+
+      // محلی
+      try {
+        const violations = JSON.parse(localStorage.getItem("farhang_violations") || "[]");
+        violations.push({
+          studentName: currentStudentName,
+          type: type,
+          detail: detail || "",
+          timestamp: item.created_at
+        });
+        if (violations.length > 100) violations.shift();
+        localStorage.setItem("farhang_violations", JSON.stringify(violations));
+      } catch(e) {}
+
+      // ابری
+      if (window.sbClient) {
+        window.sbClient.from('violations').insert([item]).then(() => {});
+      }
+
+      console.log("⚠️ تخلف:", type, detail);
     }
 
-    btnStart.addEventListener("click", () => {
-      errorBox.classList.add("hidden");
-      const name = document.getElementById("stuName").value.trim();
-      const id = document.getElementById("stuId").value.trim();
-      const grade = document.getElementById("stuGrade").value;
-      const pin = document.getElementById("stuPin").value.trim();
-
-      if (!name || !id || !pin) {
-        showError("لطفاً کلیه فیلدها را کامل کنید.");
-        return;
+    document.addEventListener("visibilitychange", () => {
+      if (examActive && document.visibilityState === "hidden") logViolation("page_hidden", "خروج از صفحه");
+    });
+    window.addEventListener("blur", () => {
+      if (examActive) logViolation("window_blur", "از دست دادن فوکوس");
+    });
+    document.addEventListener("contextmenu", (e) => {
+      if (examActive) { e.preventDefault(); logViolation("right_click", "کلیک راست"); }
+    });
+    document.addEventListener("copy", (e) => {
+      if (examActive) { e.preventDefault(); logViolation("copy_attempt", "کپی"); }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!examActive) return;
+      if (e.ctrlKey && e.key === "p") { e.preventDefault(); logViolation("print_attempt", "Ctrl+P"); }
+      if ((e.ctrlKey && e.shiftKey && ["I","J","C"].includes(e.key)) || e.key === "F12") {
+        e.preventDefault(); logViolation("devtools_attempt", "DevTools");
       }
-
-      const exam = getExamByPin(pin);
-      if (!exam) {
-        showError("آزمونی با این پین کد یافت نشد.");
-        return;
-      }
-
-      activeStudent = { studentName: name, studentId: id, grade, pin, examTitle: exam.title };
-      activeExam = exam;
-
-      if (typeof registerStudentSession === "function") {
-        registerStudentSession(activeStudent);
-      }
-      startExamView();
+      if (e.key === "PrintScreen") logViolation("screenshot_key", "PrintScreen");
     });
 
-    function startExamView() {
-      document.getElementById("loginStep").classList.add("hidden");
-      document.getElementById("examStep").classList.remove("hidden");
-      document.getElementById("timerContainer").classList.remove("hidden");
+    // ==================== نشست زنده ====================
+    async function upsertLiveSession(progress, status = "online") {
+      if (!window.sbClient || !activeExam) return;
 
-      document.getElementById("topExamTitle").textContent = activeExam.title;
-      document.getElementById("topStudentMeta").textContent = `${activeStudent.studentName} | کد: ${activeStudent.studentId}`;
+      const payload = {
+        id: liveSessionId || studentId,
+        exam_pin: activeExam.pin || "",
+        student_id: studentId,
+        student_name: currentStudentName,
+        status: status,
+        progress: progress,
+        warnings: 0,
+        answers: studentAnswers,
+        last_ping: new Date().toISOString()
+      };
 
-      renderQuestions();
-      startTimer();
-      window.scrollTo(0, 0);
-    }
+      try {
+        const { data, error } = await window.sbClient
+          .from('live_sessions')
+          .upsert([payload], { onConflict: 'id' })
+          .select();
 
-    function renderQuestions() {
-      const container = document.getElementById("questionsContainer");
-      if (!activeExam.questions || activeExam.questions.length === 0) {
-        container.innerHTML = `<div class="bg-white p-6 rounded-3xl text-center text-slate-500 font-bold">سوالی برای این آزمون یافت نشد.</div>`;
-        return;
-      }
-
-      container.innerHTML = activeExam.questions.map((q, idx) => {
-        // Handle question text property naming flexibility (.text or .question)
-        const qText = q.text || q.question || "سوال بدون متن";
-        // Handle choices array vs options array
-        const qChoices = q.options || q.choices || ["الف", "ب", "ج", "د"];
-
-        return `
-          <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-3">
-            <div class="flex items-start gap-2">
-              <span class="bg-indigo-50 text-indigo-700 w-7 h-7 rounded-xl flex items-center justify-center text-xs font-black shrink-0">${idx + 1}</span>
-              <div class="text-sm font-bold text-slate-800 leading-relaxed pt-1">${qText}</div>
-            </div>
-            <div class="space-y-2 pt-2">
-              ${qChoices.map((choiceText, optIdx) => `
-                <label class="flex items-center gap-3 p-3 rounded-2xl border border-slate-100 bg-slate-50/60 cursor-pointer hover:bg-indigo-50/40 transition">
-                  <input type="radio" name="q_${idx}" value="${optIdx}" onchange="selectOption(${idx}, ${optIdx})" class="w-4 h-4 text-indigo-600">
-                  <span class="text-xs text-slate-700 font-medium">${choiceText}</span>
-                </label>
-              `).join("")}
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function selectOption(qIdx, optIdx) {
-      studentAnswers[qIdx] = optIdx;
-      if (typeof updateStudentProgress === "function") {
-        updateStudentProgress(activeStudent.studentId, activeStudent.pin, Object.keys(studentAnswers).length, activeExam.questions.length);
+        if (data && data[0]) liveSessionId = data[0].id;
+      } catch (e) {
+        console.warn("live_sessions خطا:", e.message);
       }
     }
 
-    function startTimer() {
-      let durationMinutes = Number(activeExam.duration) || 30;
-      let totalSeconds = durationMinutes * 60;
-      const timerTxt = document.getElementById("timerTxt");
+    // ==================== نمایش کسر ====================
+    function renderFractions(text) {
+      if (!text) return "";
+      return String(text).replace(/\[(\d+)\/(\d+)\]/g,
+        '<span class="frac"><span class="num">$1</span><span class="den">$2</span></span>');
+    }
 
-      timerInterval = setInterval(() => {
-        if (totalSeconds <= 0) {
-          clearInterval(timerInterval);
-          alert("زمان آزمون به پایان رسید! ثبت خودکار برگه.");
-          submitExamData();
+    function normalizeDigits(str) {
+      return String(str)
+        .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+        .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+        .trim();
+    }
+
+    // ==================== ورود ====================
+    btnStart.addEventListener("click", async () => {
+      const name = document.getElementById("stuName").value.trim();
+      let pin = normalizeDigits(document.getElementById("stuPin").value);
+
+      if (!name) return alert("نام خود را وارد کنید.");
+      if (!pin || pin.length < 5) return alert("پین‌کد معتبر وارد کنید.");
+      if (!window.sbClient) return alert("ارتباط با سرور برقرار نشد.");
+
+      btnStart.disabled = true;
+      btnStart.textContent = "در حال جستجو...";
+      statusMsg.textContent = "در حال یافتن آزمون...";
+      statusMsg.classList.remove("hidden");
+
+      try {
+        const { data, error } = await window.sbClient
+          .from('exams').select('*').eq('pin', pin).maybeSingle();
+
+        if (error) throw new Error(error.message);
+        if (!data) {
+          alert("آزمونی با این پین‌کد یافت نشد.");
+          btnStart.disabled = false;
+          btnStart.textContent = "ورود و شروع آزمون";
+          statusMsg.classList.add("hidden");
           return;
         }
-        totalSeconds--;
-        const mins = Math.floor(totalSeconds / 60);
-        const secs = totalSeconds % 60;
-        timerTxt.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+        activeExam = data;
+        currentStudentName = name;
+
+        questions = data.questions;
+        if (typeof questions === "string") {
+          try { questions = JSON.parse(questions); } catch(e) { questions = []; }
+        }
+
+        questionTimes = data.question_times;
+        if (typeof questionTimes === "string") {
+          try { questionTimes = JSON.parse(questionTimes); } catch(e) { questionTimes = []; }
+        }
+        if (!Array.isArray(questionTimes) || questionTimes.length !== questions.length) {
+          questionTimes = questions.map(() => 60);
+        }
+        questionTimes = questionTimes.map(t => Number(t) || 60);
+
+        if (!questions || questions.length === 0) {
+          alert("این آزمون سوالی ندارد.");
+          btnStart.disabled = false;
+          btnStart.textContent = "ورود و شروع آزمون";
+          return;
+        }
+
+        document.getElementById("examTitle").textContent = data.title || "آزمون آنلاین";
+        document.getElementById("studentDisplay").textContent = `دانش‌آموز: ${name}`;
+
+        const metaParts = [];
+        if (data.grade) metaParts.push(`پایه ${data.grade}`);
+        if (data.book_name) metaParts.push(`کتاب: ${data.book_name}`);
+        if (data.is_comprehensive) metaParts.push("آزمون جامع");
+        if (data.duration_minutes) metaParts.push(`کل: ${data.duration_minutes} دقیقه`);
+        metaParts.push(`${questions.length} سوال`);
+        examMetaEl.textContent = metaParts.join(" | ");
+
+        totalQNum.textContent = questions.length;
+
+        loginCard.classList.add("hidden");
+        examCard.classList.remove("hidden");
+        examActive = true;
+
+        logViolation("exam_started", `شروع آزمون توسط ${name}`);
+
+        startTotalTimer(data.duration_minutes || 30);
+
+        currentIndex = 0;
+        showQuestion(0);
+
+      } catch (err) {
+        console.error("خطا:", err);
+        alert("خطا: " + err.message);
+        btnStart.disabled = false;
+        btnStart.textContent = "ورود و شروع آزمون";
+        statusMsg.classList.add("hidden");
+      }
+    });
+
+    // ==================== تایمر کل ====================
+    function startTotalTimer(minutes) {
+      remainingTotalSeconds = minutes * 60;
+      updateTotalTimerDisplay();
+      clearInterval(totalTimerInterval);
+      totalTimerInterval = setInterval(() => {
+        remainingTotalSeconds--;
+        updateTotalTimerDisplay();
+        if (remainingTotalSeconds <= 0) {
+          clearInterval(totalTimerInterval);
+          clearInterval(questionTimerInterval);
+          alert("⏰ زمان کل آزمون به پایان رسید!");
+          finishExam(true);
+        }
       }, 1000);
     }
 
-    document.getElementById("btnFinish").addEventListener("click", () => {
-      if (confirm("آیا از ارسال و ثبت نهایی پاسخ‌ها اطمینان دارید؟")) {
-        submitExamData();
-      }
-    });
-
-    function submitExamData() {
-      if (isFinished) return;
-      isFinished = true;
-      if (timerInterval) clearInterval(timerInterval);
-
-      let scoreData = {
-        studentName: activeStudent.studentName,
-        studentId: activeStudent.studentId,
-        examTitle: activeExam.title,
-        grade: activeExam.grade,
-        totalQuestions: activeExam.questions.length,
-        answers: studentAnswers,
-        submittedAt: new Date().toLocaleTimeString('fa-IR')
-      };
-
-      // Calculate score if scoring.js is loaded
-      if (typeof calculateTizhooshanScore === "function") {
-        const evaluated = calculateTizhooshanScore(activeExam.questions, studentAnswers);
-        scoreData.score = evaluated.score;
-        scoreData.percentage = evaluated.percentage;
-        scoreData.correctCount = evaluated.correct;
-        scoreData.wrongCount = evaluated.wrong;
-        scoreData.blankCount = evaluated.blank;
-      }
-
-      localStorage.setItem("lastExamResults", JSON.stringify(scoreData));
-      if (typeof completeStudentSession === "function") {
-        completeStudentSession(activeStudent.studentId, activeStudent.pin);
-      }
-
-      const reportAllowed = localStorage.getItem("reportAllowed");
-      if (reportAllowed === "yes") {
-        window.location.href = "report-card.html";
+    function updateTotalTimerDisplay() {
+      const m = Math.floor(remainingTotalSeconds / 60);
+      const s = remainingTotalSeconds % 60;
+      totalTimerEl.textContent = `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+      if (remainingTotalSeconds <= 60) {
+        totalTimerEl.className = "text-xl font-mono font-bold text-rose-500 timer-warning";
       } else {
-        alert("آزمون شما با موفقیت ثبت شد. با تشکر!");
-        window.location.href = "index.html";
+        totalTimerEl.className = "text-xl font-mono font-bold text-amber-400";
       }
     }
+
+    // ==================== تایمر هر سوال ====================
+    function startQuestionTimer(seconds) {
+      clearInterval(questionTimerInterval);
+      remainingQuestionSeconds = seconds;
+      updateQuestionTimerDisplay();
+      questionTimerInterval = setInterval(() => {
+        remainingQuestionSeconds--;
+        updateQuestionTimerDisplay();
+        if (remainingQuestionSeconds <= 0) {
+          clearInterval(questionTimerInterval);
+          if (currentIndex < questions.length - 1) {
+            showQuestion(currentIndex + 1);
+          } else {
+            alert("⏰ زمان این سوال تمام شد. شما در آخرین سوال بودید.");
+          }
+        }
+      }, 1000);
+    }
+
+    function updateQuestionTimerDisplay() {
+      const s = remainingQuestionSeconds;
+      questionTimerEl.textContent = `${s} ثانیه`;
+      if (s <= 10) {
+        questionTimerEl.className = "text-base font-mono font-bold text-rose-500 timer-warning";
+      } else if (s <= 30) {
+        questionTimerEl.className = "text-base font-mono font-bold text-amber-400";
+      } else {
+        questionTimerEl.className = "text-base font-mono font-bold text-emerald-400";
+      }
+    }
+
+    // ==================== نمایش سوال ====================
+    function showQuestion(index) {
+      currentIndex = index;
+      const q = questions[index];
+      if (!q) return;
+
+      currentQNum.textContent = index + 1;
+      progressBar.style.width = `${((index + 1) / questions.length) * 100}%`;
+
+      const progress = Math.round(((index + 1) / questions.length) * 100);
+      upsertLiveSession(progress, "online");
+
+      const questionText = renderFractions(q.question || q.text || "");
+      const choices = q.choices || q.options || [];
+
+      let choicesHtml = "";
+      choices.forEach((c, cIdx) => {
+        const label = String.fromCharCode(1575 + cIdx);
+        const isSelected = studentAnswers[index] === cIdx;
+        choicesHtml += `
+          <label class="option-label flex items-center gap-3 p-3 rounded-lg bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 cursor-pointer transition ${isSelected ? 'selected' : ''}"
+                 onclick="selectAnswer(${index}, ${cIdx}, this)">
+            <input type="radio" name="q_current" value="${cIdx}" 
+                   ${isSelected ? 'checked' : ''}
+                   class="text-indigo-600 focus:ring-indigo-500 h-4 w-4 flex-shrink-0">
+            <span class="text-xs font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded">${label}</span>
+            <span class="text-sm">${renderFractions(c)}</span>
+          </label>
+        `;
+      });
+
+      questionCard.innerHTML = `
+        <div class="flex items-center gap-2 mb-3">
+          <span class="text-xs font-bold text-indigo-400 bg-indigo-500/10 px-2 py-1 rounded">سوال ${index + 1}</span>
+          ${q.book_name ? `<span class="text-[10px] text-slate-400 bg-slate-800 px-2 py-1 rounded">${q.book_name}</span>` : ''}
+          <span class="text-[10px] text-slate-400 bg-slate-800 px-2 py-1 rounded">⏱ ${questionTimes[index]} ثانیه</span>
+        </div>
+        <p class="font-medium text-sm text-slate-100 leading-8 mb-4">${questionText}</p>
+        <div class="space-y-2">${choicesHtml}</div>
+      `;
+
+      startQuestionTimer(questionTimes[index]);
+
+      btnPrev.disabled = index === 0;
+      btnNext.disabled = index === questions.length - 1;
+    }
+
+    function selectAnswer(qIndex, cIdx, labelEl) {
+      studentAnswers[qIndex] = cIdx;
+      const allLabels = questionCard.querySelectorAll('.option-label');
+      allLabels.forEach(l => l.classList.remove('selected'));
+      labelEl.classList.add('selected');
+      upsertLiveSession(Math.round(((currentIndex + 1) / questions.length) * 100), "online");
+    }
+
+    btnPrev.addEventListener("click", () => {
+      if (currentIndex > 0) showQuestion(currentIndex - 1);
+    });
+
+    btnNext.addEventListener("click", () => {
+      if (currentIndex < questions.length - 1) showQuestion(currentIndex + 1);
+    });
+
+    // ==================== پایان آزمون ====================
+    async function finishExam(auto = false) {
+      if (!auto) {
+        if (!confirm("آیا از ثبت نهایی اطمینان دارید؟")) return;
+      }
+
+      clearInterval(totalTimerInterval);
+      clearInterval(questionTimerInterval);
+
+      let correct = 0, wrong = 0, blank = 0;
+      const total = questions.length;
+
+      questions.forEach((q, idx) => {
+        const stu = studentAnswers[idx];
+        if (stu === undefined) { blank++; return; }
+        const ans = q.answer;
+        const ansIndex = typeof ans === "number" ? ans : ["A","B","C","D","الف","ب","ج","د"].indexOf(String(ans).trim());
+        if (stu === ansIndex) correct++;
+        else wrong++;
+      });
+
+      const results = {
+        totalQ: total,
+        correct: correct,
+        wrong: wrong,
+        blank: blank,
+        studentName: currentStudentName,
+        examTitle: activeExam?.title || "آزمون",
+        finishedAt: new Date().toISOString()
+      };
+      localStorage.setItem("lastExamResults", JSON.stringify(results));
+
+      logViolation("exam_finished", `نمره: ${correct} از ${total}`);
+
+      // ذخیره نتیجه در Supabase
+      if (window.sbClient && activeExam) {
+        try {
+          await window.sbClient.from('results').insert([{
+            exam_id: activeExam.id,
+            student_name: currentStudentName,
+            exam_title: activeExam.title,
+            total_q: total,
+            correct: correct,
+            wrong: wrong,
+            blank: blank,
+            answers: studentAnswers,
+            finished_at: new Date().toISOString()
+          }]);
+        } catch (e) {
+          console.warn("ذخیره نتیجه در سرور ناموفق:", e.message);
+        }
+
+        upsertLiveSession(100, "finished");
+      }
+
+      examActive = false;
+
+      alert(`✅ آزمون ثبت شد!\n\n✔ درست: ${correct}\n✘ غلط: ${wrong}\n⚪ سفید: ${blank}\n📊 مجموع: ${total}`);
+
+      if (confirm("آیا می‌خواهید کارنامه خود را ببینید؟")) {
+        window.location.href = "report-card.html";
+      } else {
+        window.location.reload();
+      }
+    }
+
+    document.getElementById("btnFinish").addEventListener("click", () => finishExam(false));
   </script>
 </body>
 </html>

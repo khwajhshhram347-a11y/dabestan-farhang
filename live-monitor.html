@@ -1,48 +1,213 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>مانیتورینگ زنده آزمون - دبستان فرهنگ</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Tahoma, sans-serif; }
-    body { background: #f8fafc; color: #1e293b; padding: 20px; }
-    .container { max-width: 900px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
-    h2 { color: #1e3a8a; margin-bottom: 20px; font-size: 20px; text-align: center; }
-    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-    th, td { border: 1px solid #cbd5e1; padding: 12px; text-align: center; font-size: 14px; }
-    th { background: #1e3a8a; color: white; }
-    tr:nth-child(even) { background: #f1f5f9; }
-    .btn { display: inline-block; padding: 10px 20px; background: #64748b; color: white; border-radius: 6px; text-decoration: none; font-size: 14px; font-weight: bold; margin-top: 20px; text-align: center; }
-    .btn:hover { background: #475569; }
-  </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>رصد زنده آزمون‌ها | دبستان فرهنگ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style> body { font-family: 'Vazirmatn', sans-serif; } </style>
 </head>
-<body>
+<body class="bg-slate-900 text-slate-100 min-h-screen p-4 md:p-8">
 
-<div class="container">
-  <h2>رصد لحظه‌ای آزمون دانش‌آموزان</h2>
-  
-  <table>
-    <thead>
-      <tr>
-        <th>نام دانش‌آموز</th>
-        <th>وضعیت حضور</th>
-        <th>تعداد تغییر تب (تقلب)</th>
-        <th>عملیات</th>
-      </tr>
-    </thead>
-    <tbody id="monitorTable">
-      <tr>
-        <td>علی رضایی</td>
-        <td style="color: #16a34a; font-weight: bold;">در حال آزمون</td>
-        <td style="color: #dc2626; font-weight: bold;">۰ مرتبه</td>
-        <td><button onclick="alert('نشست دانش‌آموز قفل شد.')" style="background:#ef4444; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">قفل نشست</button></td>
-      </tr>
-    </tbody>
-  </table>
+  <div class="max-w-6xl mx-auto space-y-6">
+    <header class="bg-slate-800 rounded-2xl p-6 border border-slate-700 flex flex-col md:flex-row justify-between items-center gap-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-3 h-3 bg-emerald-500 rounded-full animate-ping"></span>
+          <h1 class="text-xl font-black">مانیتورینگ زنده و مرکز ضد تقلب دبستان فرهنگ</h1>
+        </div>
+        <p class="text-xs text-slate-400 mt-1">رصد همزمان وضعیت دانش‌آموزان و هشدارهای امنیتی</p>
+      </div>
 
-  <a href="dashboard.html" class="btn">بازگشت به داشبورد</a>
-</div>
+      <div class="flex gap-2">
+        <a href="create-exam.html" class="bg-indigo-600 hover:bg-indigo-700 px-4 py-2 rounded-xl text-xs font-bold transition">
+          مدیریت آزمون‌ها
+        </a>
+        <a href="dashboard.html" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-xl text-xs font-bold transition">
+          داشبورد معلم
+        </a>
+        <button onclick="clearViolations()" class="bg-rose-600 hover:bg-rose-700 px-4 py-2 rounded-xl text-xs font-bold transition">
+          پاک کردن تخلفات
+        </button>
+      </div>
+    </header>
 
+    <!-- بخش تخلفات -->
+    <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="font-bold text-sm text-rose-400">🚨 هشدارهای امنیتی ثبت‌شده</h2>
+        <span id="violationCount" class="text-xs bg-rose-500/20 text-rose-300 px-3 py-1 rounded-full">۰ مورد</span>
+      </div>
+      <div id="violationsContainer" class="space-y-2 max-h-80 overflow-y-auto">
+        <p class="text-center text-slate-500 py-4">در حال بارگذاری...</p>
+      </div>
+    </div>
+
+    <!-- بخش نشست‌های فعال -->
+    <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700 overflow-hidden">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="font-bold text-sm text-slate-300">لیست نشست‌های فعال</h2>
+        <span class="text-xs bg-slate-700 px-3 py-1 rounded-full text-slate-300">بروزرسانی خودکار هر ۳ ثانیه</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-right text-xs">
+          <thead class="bg-slate-900/60 text-slate-400 border-b border-slate-700">
+            <tr>
+              <th class="p-3">دانش‌آموز</th>
+              <th class="p-3">پین آزمون</th>
+              <th class="p-3">پیشرفت پاسخ‌ها</th>
+              <th class="p-3">هشدارها</th>
+              <th class="p-3">وضعیت نشست</th>
+            </tr>
+          </thead>
+          <tbody id="liveTableBody" class="divide-y divide-slate-700/60">
+            <tr><td colspan="5" class="text-center py-8 text-slate-500">در حال دریافت نشست‌ها...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="supabase-client.js"></script>
+  <script>
+    function getViolationLabel(type) {
+      const labels = {
+        page_hidden: "🚪 خروج از صفحه آزمون",
+        window_blur: "🔀 از دست دادن فوکوس پنجره",
+        window_resize: "📐 تغییر اندازه پنجره",
+        right_click: "🖱️ کلیک راست",
+        copy_attempt: "📋 تلاش برای کپی",
+        print_attempt: "🖨️ تلاش برای پرینت (Ctrl+P)",
+        save_attempt: "💾 تلاش برای ذخیره (Ctrl+S)",
+        devtools_attempt: "🛠️ تلاش برای باز کردن ابزار توسعه",
+        screenshot_key: "📸 فشردن کلید PrintScreen",
+        exam_started: "✅ شروع آزمون",
+        exam_finished: "🏁 پایان آزمون"
+      };
+      return labels[type] || type;
+    }
+
+    async function renderViolations() {
+      const container = document.getElementById("violationsContainer");
+      const countEl = document.getElementById("violationCount");
+
+      if (!window.sbClient) {
+        container.innerHTML = `<p class="text-center text-rose-500 py-4">ارتباط با سرور برقرار نشد.</p>`;
+        return;
+      }
+
+      const { data, error } = await window.sbClient
+        .from('violations')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (error) {
+        container.innerHTML = `<p class="text-center text-rose-500 py-4">خطا: ${error.message}</p>`;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        container.innerHTML = `<p class="text-center text-slate-500 py-4">هیچ تخلفی ثبت نشده است.</p>`;
+        countEl.textContent = "۰ مورد";
+        return;
+      }
+
+      countEl.textContent = `${data.length} مورد`;
+
+      container.innerHTML = data.map(v => {
+        const isCritical = ["page_hidden", "window_blur", "devtools_attempt", "screenshot_key", "copy_attempt"].includes(v.type);
+        const bgClass = isCritical ? "bg-rose-500/10 border-rose-500/30" : "bg-slate-900/60 border-slate-700";
+        const textClass = isCritical ? "text-rose-300" : "text-slate-300";
+        const time = new Date(v.created_at).toLocaleTimeString("fa-IR");
+        const date = new Date(v.created_at).toLocaleDateString("fa-IR");
+
+        return `
+          <div class="border ${bgClass} p-3 rounded-xl flex justify-between items-center">
+            <div class="flex items-center gap-3">
+              <span class="text-lg">${isCritical ? "⚠️" : "ℹ️"}</span>
+              <div>
+                <div class="font-bold text-sm ${textClass}">${getViolationLabel(v.type)}</div>
+                <div class="text-xs text-slate-400 mt-0.5">${v.student_name || "ناشناس"} — ${v.detail || ""}</div>
+              </div>
+            </div>
+            <div class="text-xs text-slate-500 font-mono text-left">
+              <div>${time}</div>
+              <div>${date}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function clearViolations() {
+      if (!confirm("آیا از پاک کردن همه تخلفات ثبت‌شده مطمئن هستید؟")) return;
+      if (!window.sbClient) return;
+      await window.sbClient.from('violations').delete().neq('id', 0);
+      renderViolations();
+    }
+
+    async function renderLiveMonitor() {
+      const tbody = document.getElementById("liveTableBody");
+
+      if (!window.sbClient) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-rose-500">ارتباط با سرور برقرار نشد.</td></tr>`;
+        return;
+      }
+
+      const { data, error } = await window.sbClient
+        .from('live_sessions')
+        .select('*')
+        .order('last_ping', { ascending: false })
+        .limit(50);
+
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-rose-500">خطا: ${error.message}</td></tr>`;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-slate-500">هیچ دانش‌آموزی در حال حاضر متصل نیست.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = data.map(s => {
+        let statusBadge = `<span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2.5 py-1 rounded-lg">آنلاین</span>`;
+        if (s.status === "suspicious") {
+          statusBadge = `<span class="bg-rose-500/10 text-rose-400 border border-rose-500/30 px-2.5 py-1 rounded-lg">مشکوک</span>`;
+        } else if (s.status === "finished") {
+          statusBadge = `<span class="bg-blue-500/10 text-blue-400 border border-blue-500/30 px-2.5 py-1 rounded-lg">پایان آزمون</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-750 transition">
+            <td class="p-3 font-bold text-white">${s.student_name || "ناشناس"}</td>
+            <td class="p-3 font-mono text-amber-400 font-bold">${s.exam_pin || "-"}</td>
+            <td class="p-3">
+              <div class="flex items-center gap-2">
+                <div class="w-24 bg-slate-700 h-2 rounded-full overflow-hidden">
+                  <div class="bg-indigo-500 h-full" style="width: ${s.progress || 0}%"></div>
+                </div>
+                <span class="text-slate-400 font-mono">${s.progress || 0}٪</span>
+              </div>
+            </td>
+            <td class="p-3 text-rose-400 font-bold">${s.warnings || 0}</td>
+            <td class="p-3">${statusBadge}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    setInterval(() => {
+      renderViolations();
+      renderLiveMonitor();
+    }, 3000);
+
+    renderViolations();
+    renderLiveMonitor();
+  </script>
 </body>
 </html>

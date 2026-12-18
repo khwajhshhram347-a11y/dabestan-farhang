@@ -21,7 +21,6 @@
 <body class="bg-slate-100 min-h-screen p-6">
   <div class="max-w-4xl mx-auto space-y-6">
 
-    <!-- سربرگ -->
     <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row md:justify-between md:items-center gap-4 print-card">
       <div>
         <h1 class="text-xl font-extrabold text-slate-800">کارنامه هوشمند شبیه‌ساز تیزهوشان</h1>
@@ -41,7 +40,6 @@
       </div>
     </div>
 
-    <!-- پیام خطا/راهنما -->
     <div id="guardBox" class="hidden bg-rose-50 border border-rose-200 text-rose-900 p-5 rounded-2xl print-card">
       <div class="font-extrabold mb-2">کارنامه قابل نمایش نیست</div>
       <div class="text-sm leading-7" id="guardText"></div>
@@ -52,7 +50,6 @@
       </div>
     </div>
 
-    <!-- کارت‌های آمار -->
     <div id="mainBox" class="space-y-6">
 
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -81,7 +78,6 @@
         </div>
       </div>
 
-      <!-- جزئیات پاسخ‌گویی -->
       <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm print-card">
         <div class="flex items-center justify-between mb-4">
           <h3 class="font-extrabold text-slate-800 text-sm">وضعیت پاسخ‌گویی</h3>
@@ -106,7 +102,6 @@
         </div>
       </div>
 
-      <!-- مشاوره دوگانه -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm print-card">
           <h3 class="font-extrabold text-slate-800 text-sm mb-3">مشاوره هوشمند (کشوری)</h3>
@@ -119,13 +114,11 @@
         </div>
       </div>
 
-      <!-- نکات کلیدی -->
       <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm print-card">
         <h3 class="font-extrabold text-slate-800 text-sm mb-3">نکات کلیدی برای جهش تراز</h3>
         <ul class="list-disc pr-5 space-y-2 text-sm leading-7 text-slate-700" id="tipsList"></ul>
       </div>
 
-      <!-- برنامه 7 روزه -->
       <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm print-card">
         <div class="flex items-center justify-between gap-3 mb-3">
           <h3 class="font-extrabold text-slate-800 text-sm">برنامه ۷ روزه پیشنهادی</h3>
@@ -137,12 +130,10 @@
     </div>
   </div>
 
-  <!-- Scripts -->
   <script src="scoring.js"></script>
   <script src="advisor.js"></script>
 
   <script>
-    // 1) کنترل مجوز مشاهده کارنامه (طبق داشبورد)
     const reportAllowed = localStorage.getItem("reportAllowed");
     const guardBox = document.getElementById("guardBox");
     const guardText = document.getElementById("guardText");
@@ -163,7 +154,6 @@
       statusPill.innerText = "تأیید شده";
     }
 
-    // 2) دریافت داده از آزمون
     const raw = localStorage.getItem("lastExamResults");
     let results = null;
 
@@ -173,22 +163,18 @@
       showGuard("⚠️ هیچ نتیجه‌ای برای نمایش پیدا نشد. ابتدا یک آزمون را تا پایان انجام دهید تا نتیجه در مرورگر ذخیره شود.");
     }
 
-    // اگر گارد فعال شد، ادامه نده
     if (guardBox.classList.contains("hidden") === false) {
       // nothing
     } else {
-      // 3) محاسبات
       const metrics = calcTizhooshanMetrics(results);
       const advisor = buildAdvisor(results, metrics);
 
-      // متادیتا
       const now = new Date();
       document.getElementById("metaLine").innerText =
         "تاریخ ثبت: " + now.toLocaleDateString("fa-IR") + " | ساعت: " + now.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
 
       document.getElementById("qLine").innerText = `کل سؤال: ${results.totalQ} | پاسخ‌داده‌شده: ${results.correct + results.wrong} | سفید: ${results.blank}`;
 
-      // 4) درج اعداد اصلی
       document.getElementById("percentBox").innerText = metrics.percent + "٪";
       document.getElementById("tarazCountryBox").innerText = metrics.country.taraz;
       document.getElementById("rankCountryBox").innerText = "رتبه کشوری: " + metrics.country.rank;
@@ -198,7 +184,6 @@
       document.getElementById("accuracyBox").innerText = advisor.accuracy + "٪";
       document.getElementById("attemptBox").innerText = "نرخ تلاش: " + advisor.attemptRate + "٪";
 
-      // 5) جزئیات
       document.getElementById("detailsBox").innerHTML = `
         <div class="bg-emerald-50 text-emerald-800 p-3 rounded-xl border border-emerald-100 font-bold">✅ ${results.correct} درست</div>
         <div class="bg-rose-50 text-rose-800 p-3 rounded-xl border border-rose-100 font-bold">❌ ${results.wrong} غلط</div>
@@ -210,11 +195,9 @@
       document.getElementById("blankRateBox").innerText = advisor.blankRate + "٪";
       document.getElementById("levelTagBox").innerText = advisor.levelTag;
 
-      // 6) مشاوره
       document.getElementById("advisorCountryText").innerText = advisor.dual.countryText;
       document.getElementById("advisorProvinceText").innerText = advisor.dual.provinceText;
 
-      // 7) نکات کلیدی
       const tipsList = document.getElementById("tipsList");
       tipsList.innerHTML = "";
       advisor.tips.forEach(t => {
@@ -223,7 +206,6 @@
         tipsList.appendChild(li);
       });
 
-      // 8) برنامه 7 روزه
       const planBox = document.getElementById("planBox");
       planBox.innerHTML = "";
       advisor.plan.forEach(item => {
@@ -241,7 +223,6 @@
         planBox.appendChild(card);
       });
 
-      // 9) چاپ
       document.getElementById("printBtn").addEventListener("click", () => window.print());
     }
   </script>

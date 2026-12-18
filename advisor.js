@@ -1,6 +1,4 @@
 // advisor.js — دبستان فرهنگ
-// خروجی: متن تحلیل + برنامه 7 روزه بر اساس عملکرد
-// ورودی‌ها: results = {totalQ, correct, wrong, blank} و metrics = خروجی scoring.js
 
 function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
 
@@ -12,21 +10,16 @@ function buildAdvisor(results, metrics) {
 
   const answered = correct + wrong;
   const accuracy = answered > 0 ? (correct / answered) * 100 : 0;
-
-  // درصد با نمره منفی از scoring.js می‌آید
   const percent = Number(metrics?.percent ?? 0);
 
-  // شاخص‌های تحلیلی
-  const riskIndex = answered > 0 ? (wrong / answered) * 100 : 0;     // ریسک پاسخ غلط
-  const blankRate = totalQ > 0 ? (blank / totalQ) * 100 : 0;         // نرخ سفید گذاشتن
-  const attemptRate = totalQ > 0 ? (answered / totalQ) * 100 : 0;    // نرخ تلاش
+  const riskIndex = answered > 0 ? (wrong / answered) * 100 : 0;
+  const blankRate = totalQ > 0 ? (blank / totalQ) * 100 : 0;
+  const attemptRate = totalQ > 0 ? (answered / totalQ) * 100 : 0;
 
-  // ارزیابی سطح
   let levelTag = "متوسط";
   if (percent >= 65 && accuracy >= 75) levelTag = "قوی";
   if (percent < 45 || accuracy < 60) levelTag = "نیازمند تقویت";
 
-  // توصیه‌های هوشمند آزمون تیزهوشان
   const tips = [];
 
   if (blankRate >= 20) {
@@ -47,7 +40,6 @@ function buildAdvisor(results, metrics) {
     tips.push("دقت محاسباتی عالی است؛ با حفظ همین تمرکز، روی تکنیک‌های مدیریت زمان کار کن.");
   }
 
-  // تحلیل دوگانه استانی (سیستان و بلوچستان) و کشوری
   const country = metrics?.country || {};
   const province = metrics?.province || {};
 
@@ -58,7 +50,6 @@ function buildAdvisor(results, metrics) {
       `در سطح استان سیستان و بلوچستان (جامعه ۸۵۰۰ نفری)، تراز شما ${province.taraz} و رتبه تخمینی شما ${province.rank} است. تحلیل آماری نشان می‌دهد که تبدیل تنها ۲ تا ۳ پاسخ غلط به پاسخ درست یا سفید، رتبه استانی شما را با جهشی چشمگیر ارتقا خواهد داد.`
   };
 
-  // برنامه راهبردی ۷ روزه
   const plan = [
     { day: "روز ۱", title: "کالبدشکافی اشتباهات", tasks: [
       "تمام سؤال‌های غلط و نزده را علامت بزن و علت را بنویس (بی‌دقتی، کمبود وقت یا بلد نبودن فرمول).",

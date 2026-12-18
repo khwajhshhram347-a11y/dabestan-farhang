@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پنل مدیر مدرسه | دبستان فرهنگ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
+    <style> 
+        body { font-family: 'Vazirmatn', sans-serif; }
+        .frac { display: inline-block; text-align: center; vertical-align: middle; margin: 0 2px; }
+        .frac .num { display: block; border-bottom: 1px solid currentColor; padding: 0 4px; }
+        .frac .den { display: block; padding: 0 4px; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen">
+
+    <header class="bg-indigo-800 text-white p-4 shadow-md flex items-center justify-between">
+        <div>
+            <h1 class="font-bold text-lg">پنل مدیریت مدیر مدرسه</h1>
+            <p class="text-xs text-indigo-200" id="adminName">دبستان فرهنگ</p>
+        </div>
+        <button onclick="logout()" class="bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg text-sm font-bold transition">خروج</button>
+    </header>
+
+    <main class="max-w-6xl mx-auto p-6">
+        <!-- تب‌ها -->
+        <div class="flex gap-2 mb-6 overflow-x-auto pb-2">
+            <button onclick="switchTab('users')" id="tab-users" class="tab-btn bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap">👥 کاربران</button>
+            <button onclick="switchTab('teachers')" id="tab-teachers" class="tab-btn bg-white text-slate-700 px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap border border-slate-200">👨‍🏫 معلمان</button>
+            <button onclick="switchTab('questions')" id="tab-questions" class="tab-btn bg-white text-slate-700 px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap border border-slate-200">📚 بانک سوالات</button>
+            <button onclick="switchTab('custom')" id="tab-custom" class="tab-btn bg-white text-slate-700 px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap border border-slate-200">✍️ سوالات دست‌ساز</button>
+            <button onclick="switchTab('gifted')" id="tab-gifted" class="tab-btn bg-white text-slate-700 px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap border border-slate-200">🧠 تیزهوشان</button>
+            <button onclick="switchTab('exams')" id="tab-exams" class="tab-btn bg-white text-slate-700 px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap border border-slate-200">📝 آزمون‌ها</button>
+        </div>
+
+        <!-- کاربران -->
+        <div id="section-users" class="space-y-6">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <h3 class="font-bold text-slate-800 mb-4">➕ افزودن کاربر جدید</h3>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <input type="text" id="newUserName" placeholder="نام کاربری" class="px-4 py-2 border rounded-lg text-sm">
+                    <input type="password" id="newUserPass" placeholder="رمز عبور" class="px-4 py-2 border rounded-lg text-sm">
+                    <input type="text" id="newUserFullName" placeholder="نام کامل" class="px-4 py-2 border rounded-lg text-sm">
+                    <select id="newUserRole" class="px-4 py-2 border rounded-lg text-sm">
+                        <option value="teacher">معلم</option>
+                        <option value="admin">مدیر</option>
+                    </select>
+                </div>
+                <button onclick="addUser()" class="mt-3 bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg font-bold text-sm">ذخیره</button>
+            </div>
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 overflow-x-auto">
+                <h3 class="font-bold text-slate-800 mb-4">لیست کاربران</h3>
+                <table class="w-full text-right text-sm">
+                    <thead class="bg-slate-50 text-slate-600 border-b">
+                        <tr><th class="p-3">نام کاربری</th><th class="p-3">نام کامل</th><th class="p-3">نقش</th><th class="p-3">عملیات</th></tr>
+                    </thead>
+                    <tbody id="usersTable"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- معلمان -->
+        <div id="section-teachers" class="space-y-6 hidden">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <h3 class="font-bold text-slate-800 mb-4">➕ افزودن معلم جدید</h3>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <input type="text" id="newTeacherCode" placeholder="کد اختصاصی" class="px-4 py-2 border rounded-lg text-sm">
+                    <input type="text" id="newTeacherName" placeholder="نام کامل" class="px-4 py-2 border rounded-lg text-sm">
+                    <select id="newTeacherGrade" class="px-4 py-2 border rounded-lg text-sm">
+                        <option value="1">پایه اول</option><option value="2">پایه دوم</option><option value="3">پایه سوم</option>
+                        <option value="4">پایه چهارم</option><option value="5">پایه پنجم</option><option value="6">پایه ششم</option>
+                    </select>
+                    <input type="text" id="newTeacherSubject" placeholder="درس" class="px-4 py-2 border rounded-lg text-sm">
+                </div>
+                <button onclick="addTeacher()" class="mt-3 bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2 rounded-lg font-bold text-sm">ذخیره</button>
+            </div>
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 overflow-x-auto">
+                <h3 class="font-bold text-slate-800 mb-4">لیست معلمان</h3>
+                <table class="w-full text-right text-sm">
+                    <thead class="bg-slate-50 text-slate-600 border-b">
+                        <tr><th class="p-3">کد</th><th class="p-3">نام</th><th class="p-3">پایه</th><th class="p-3">درس</th><th class="p-3">عملیات</th></tr>
+                    </thead>
+                    <tbody id="teachersTable"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- بانک سوالات (همه سوالات) -->
+        <div id="section-questions" class="space-y-6 hidden">
+            <div class="bg-purple-50 border border-purple-200 rounded-2xl p-6 shadow-sm">
+                <h3 class="font-bold text-purple-800 mb-2">⚡ تولید خودکار بانک سوالات</h3>
+                <p class="text-sm text-purple-700 mb-3">با یک کلیک، هزاران سوال خودکار تولید و ذخیره می‌شود.</p>
+                <button onclick="generateHugeBank()" id="genBtn" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2.5 rounded-lg font-bold text-sm transition">⚡ تولید کل بانک</button>
+                <div id="genResult" class="mt-3 text-sm"></div>
+            </div>
+
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-6 shadow-sm">
+                <h3 class="font-bold text-amber-800 mb-2">🚀 بارگذاری بانک نمونه</h3>
+                <button onclick="seedBank()" id="seedBtn" class="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2.5 rounded-lg font-bold text-sm transition">📥 بارگذاری نمونه</button>
+                <div id="seedResult" class="mt-3 text-sm"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                    <h3 class="font-bold text-slate-800">لیست همه سوالات بانک</h3>
+                    <div class="flex gap-2 flex-wrap">
+                        <select id="filterQGrade" onchange="loadQuestions()" class="px-3 py-1.5 border rounded-lg text-sm">
+                            <option value="">همه پایه‌ها</option>
+                            <option value="1">اول</option><option value="2">دوم</option><option value="3">سوم</option>
+                            <option value="4">چهارم</option><option value="5">پنجم</option><option value="6">ششم</option>
+                        </select>
+                        <select id="filterQLevel" onchange="loadQuestions()" class="px-3 py-1.5 border rounded-lg text-sm">
+                            <option value="">همه سطوح</option>
+                            <option value="ساده">ساده</option>
+                            <option value="متوسط">متوسط</option>
+                            <option value="سخت">سخت</option>
+                            <option value="خیلی سخت">خیلی سخت</option>
+                            <option value="المپیادی">المپیادی</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="questionsList" class="space-y-2 max-h-96 overflow-y-auto"></div>
+            </div>
+        </div>
+
+        <!-- سوالات دست‌ساز -->
+        <div id="section-custom" class="space-y-6 hidden">
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 shadow-sm">
+                <h3 class="font-bold text-emerald-800 mb-2">✍️ سوالات دست‌ساز شما (فقط این‌جا نمایش داده می‌شود)</h3>
+                <p class="text-sm text-emerald-700">سوالاتی که خودتان طراحی کرده‌اید و می‌خواهید در آزمون‌های ویژه استفاده کنید.</p>
+            </div>
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                    <h3 class="font-bold text-slate-800">لیست سوالات دست‌ساز</h3>
+                    <select id="filterCustomGrade" onchange="loadCustomQuestions()" class="px-3 py-1.5 border rounded-lg text-sm">
+                        <option value="">همه پایه‌ها</option>
+                        <option value="1">اول</option><option value="2">دوم</option><option value="3">سوم</option>
+                        <option value="4">چهارم</option><option value="5">پنجم</option><option value="6">ششم</option>
+                    </select>
+                </div>
+                <div id="customQuestionsList" class="space-y-2 max-h-[600px] overflow-y-auto"></div>
+            </div>
+        </div>
+
+        <!-- تیزهوشان -->
+        <div id="section-gifted" class="space-y-6 hidden">
+            <div class="bg-gradient-to-r from-rose-50 to-purple-50 border border-purple-200 rounded-2xl p-6 shadow-sm">
+                <h3 class="font-bold text-purple-800 mb-2">🧠 سوالات تیزهوشان پایه ششم</h3>
+                <p class="text-sm text-purple-700 mb-4">این بخش مخصوص آزمون ورودی تیزهوشان است. سوالات این‌جا با علامت تیزهوشان ذخیره می‌شوند.</p>
+                <button onclick="openGiftedQuestionForm()" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2.5 rounded-lg font-bold text-sm transition">➕ طراحی سوال تیزهوشان</button>
+            </div>
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <h3 class="font-bold text-slate-800 mb-4">لیست سوالات تیزهوشان</h3>
+                <div id="giftedQuestionsList" class="space-y-2 max-h-[600px] overflow-y-auto"></div>
+            </div>
+        </div>
+
+        <!-- آزمون‌ها -->
+        <div id="section-exams" class="space-y-6 hidden">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 overflow-x-auto">
+                <h3 class="font-bold text-slate-800 mb-4">لیست آزمون‌ها</h3>
+                <table class="w-full text-right text-sm">
+                    <thead class="bg-slate-50 text-slate-600 border-b">
+                        <tr><th class="p-3">عنوان</th><th class="p-3">پایه</th><th class="p-3">پین</th><th class="p-3">نوع</th><th class="p-3">زمان</th></tr>
+                    </thead>
+                    <tbody id="examsTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- مودال طراحی سوال تیزهوشان -->
+    <div id="giftedModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4 pb-3 border-b">
+                <h3 class="font-bold text-purple-800 text-lg">🧠 طراحی سوال تیزهوشان</h3>
+                <button onclick="closeGiftedForm()" class="text-slate-500 hover:text-rose-600 text-2xl">✕</button>
+            </div>
+            <div class="space-y-3">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <select id="giftedCategory" class="px-4 py-2 border rounded-lg text-sm">
+                        <option value="استعداد تحلیلی">استعداد تحلیلی</option>
+                        <option value="هوش کلامی">هوش کلامی</option>
+                        <option value="هوش تصویری">هوش تصویری</option>
+                        <option value="هوش ریاضی">هوش ریاضی</option>
+                        <option value="استعداد علمی">استعداد علمی</option>
+                    </select>
+                    <select id="giftedLevel" class="px-4 py-2 border rounded-lg text-sm">
+                        <option value="ساده">ساده</option>
+                        <option value="متوسط">متوسط</option>
+                        <option value="سخت">سخت</option>
+                        <option value="خیلی سخت">خیلی سخت</option>
+                        <option value="المپیادی">المپیادی</option>
+                    </select>
+                </div>
+                <textarea id="giftedQuestionText" placeholder="متن سوال تیزهوشان..." class="w-full px-4 py-2 border rounded-lg text-sm" rows="3"></textarea>
+                <div class="grid grid-cols-2 gap-3">
+                    <input type="text" id="giftedOpt1" placeholder="گزینه ۱" class="px-4 py-2 border rounded-lg text-sm">
+                    <input type="text" id="giftedOpt2" placeholder="گزینه ۲" class="px-4 py-2 border rounded-lg text-sm">
+                    <input type="text" id="giftedOpt3" placeholder="گزینه ۳" class="px-4 py-2 border rounded-lg text-sm">
+                    <input type="text" id="giftedOpt4" placeholder="گزینه ۴" class="px-4 py-2 border rounded-lg text-sm">
+                </div>
+                <select id="giftedAnswer" class="w-full px-4 py-2 border rounded-lg text-sm">
+                    <option value="A">گزینه ۱ صحیح است</option>
+                    <option value="B">گزینه ۲ صحیح است</option>
+                    <option value="C">گزینه ۳ صحیح است</option>
+                    <option value="D">گزینه ۴ صحیح است</option>
+                </select>
+                <div class="flex gap-2">
+                    <button onclick="saveGiftedQuestion()" class="flex-1 bg-purple-600 hover:bg-purple-700 text-white py-2.5 rounded-lg font-bold text-sm">💾 ذخیره سوال تیزهوشان</button>
+                    <button onclick="closeGiftedForm()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 py-2.5 rounded-lg font-bold text-sm">انصراف</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+    <script src="question-bank.js"></script>
+    <script src="question-generator.js"></script>
+    <script>
+        const admin = JSON.parse(localStorage.getItem("loggedUser") || "{}");
+        if (!admin || admin.role !== "admin") {
+            alert("دسترسی غیرمجاز.");
+            window.location.href = "index.html";
+        }
+        document.getElementById("adminName").textContent = admin.full_name || "مدیر مدرسه";
+
+        function logout() {
+            localStorage.removeItem("loggedUser");
+            window.location.href = "index.html";
+        }
+
+        function switchTab(tab) {
+            ["users", "teachers", "questions", "custom", "gifted", "exams"].forEach(t => {
+                const sec = document.getElementById("section-" + t);
+                const btn = document.getElementById("tab-" + t);
+                if (sec) sec.classList.add("hidden");
+                if (btn) btn.className = "tab-btn bg-white text-slate-700 px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap border border-slate-200";
+            });
+            document.getElementById("section-" + tab).classList.remove("hidden");
+            document.getElementById("tab-" + tab).className = "tab-btn bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap";
+            
+            if (tab === "users") loadUsers();
+            if (tab === "teachers") loadTeachers();
+            if (tab === "questions") loadQuestions();
+            if (tab === "custom") loadCustomQuestions();
+            if (tab === "gifted") loadGiftedQuestions();
+            if (tab === "exams") loadExams();
+        }
+
+        async function loadUsers() {
+            const { data } = await window.sbClient.from('users').select('*').order('id', { ascending: false });
+            document.getElementById("usersTable").innerHTML = (data || []).map(u => `
+                <tr class="border-b">
+                    <td class="p-3 font-mono">${u.username}</td>
+                    <td class="p-3">${u.full_name || '-'}</td>
+                    <td class="p-3">${u.role === 'admin' ? 'مدیر' : 'معلم'}</td>
+                    <td class="p-3"><button onclick="deleteUser(${u.id})" class="text-rose-600 hover:underline text-xs">حذف</button></td>
+                </tr>
+            `).join("");
+        }
+
+        async function addUser() {
+            const username = document.getElementById("newUserName").value.trim();
+            const password = document.getElementById("newUserPass").value.trim();
+            const full_name = document.getElementById("newUserFullName").value.trim();
+            const role = document.getElementById("newUserRole").value;
+            if (!username || !password) return alert("نام کاربری و رمز الزامی است.");
+            const { error } = await window.sbClient.from('users').insert([{ username, password, full_name, role }]);
+            if (error) return alert("خطا: " + error.message);
+            alert("✅ کاربر ذخیره شد.");
+            document.getElementById("newUserName").value = "";
+            document.getElementById("newUserPass").value = "";
+            document.getElementById("newUserFullName").value = "";
+            loadUsers();
+        }
+
+        async function deleteUser(id) {
+            if (!confirm("حذف شود؟")) return;
+            await window.sbClient.from('users').delete().eq('id', id);
+            loadUsers();
+        }
+
+        async function loadTeachers() {
+            const { data } = await window.sbClient.from('teachers').select('*').order('id', { ascending: false });
+            document.getElementById("teachersTable").innerHTML = (data || []).map(t => `
+                <tr class="border-b">
+                    <td class="p-3 font-mono">${t.teacher_code}</td>
+                    <td class="p-3">${t.full_name}</td>
+                    <td class="p-3">${t.grade}</td>
+                    <td class="p-3">${t.subject || '-'}</td>
+                    <td class="p-3"><button onclick="deleteTeacher(${t.id})" class="text-rose-600 hover:underline text-xs">حذف</button></td>
+                </tr>
+            `).join("");
+        }
+
+        async function addTeacher() {
+            const teacher_code = document.getElementById("newTeacherCode").value.trim();
+            const full_name = document.getElementById("newTeacherName").value.trim();
+            const grade = Number(document.getElementById("newTeacherGrade").value);
+            const subject = document.getElementById("newTeacherSubject").value.trim();
+            if (!teacher_code || !full_name) return alert("کد و نام الزامی است.");
+            const { error } = await window.sbClient.from('teachers').insert([{ teacher_code, full_name, grade, subject }]);
+            if (error) return alert("خطا: " + error.message);
+            alert("✅ معلم ذخیره شد.");
+            loadTeachers();
+        }
+
+        async function deleteTeacher(id) {
+            if (!confirm("حذف شود؟")) return;
+            await window.sbClient.from('teachers').delete().eq('id', id);
+            loadTeachers();
+        }
+
+        async function seedBank() {
+            const btn = document.getElementById("seedBtn");
+            const result = document.getElementById("seedResult");
+            btn.disabled = true;
+            btn.textContent = "در حال بارگذاری...";
+            result.innerHTML = "";
+            try {
+                if (typeof window.seedFullQuestionBank !== "function") throw new Error("تابع پیدا نشد.");
+                const res = await window.seedFullQuestionBank();
+                if (res.success && res.count > 0) {
+                    result.innerHTML = `<div class="bg-emerald-100 text-emerald-800 p-3 rounded-lg font-bold">✅ ${res.count} سوال ذخیره شد.</div>`;
+                } else {
+                    result.innerHTML = `<div class="bg-amber-100 text-amber-800 p-3 rounded-lg font-bold">ℹ️ ${res.message || 'بانک پر است.'}</div>`;
+                }
+                await loadQuestions();
+            } catch (err) {
+                result.innerHTML = `<div class="bg-rose-100 text-rose-800 p-3 rounded-lg font-bold">❌ خطا: ${err.message}</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "📥 بارگذاری نمونه";
+            }
+        }
+
+        async function generateHugeBank() {
+            const btn = document.getElementById("genBtn");
+            const result = document.getElementById("genResult");
+            if (!confirm("این کار حدود ۱۰۰۰۰ سوال تولید می‌کند. مطمئنید؟")) return;
+            btn.disabled = true;
+            result.innerHTML = `<p class="text-purple-700 font-bold">⏳ در حال تولید...</p>`;
+            try {
+                if (typeof window.generateCompleteBank !== "function") throw new Error("تابع تولید پیدا نشد.");
+                const res = await window.generateCompleteBank((inserted, failed, total) => {
+                    result.innerHTML = `<div class="bg-purple-100 text-purple-800 p-3 rounded-lg">
+                        <div class="font-bold mb-1">⏳ ذخیره...</div>
+                        <div class="text-xs">${inserted} از ${total}</div>
+                        <div class="w-full bg-purple-200 h-2 rounded-full mt-2 overflow-hidden">
+                            <div class="bg-purple-600 h-full" style="width: ${(inserted/total)*100}%"></div>
+                        </div>
+                    </div>`;
+                });
+                result.innerHTML = `<div class="bg-emerald-100 text-emerald-800 p-3 rounded-lg font-bold">✅ ${res.inserted} سوال ذخیره شد.</div>`;
+                loadQuestions();
+            } catch (err) {
+                result.innerHTML = `<div class="bg-rose-100 text-rose-800 p-3 rounded-lg font-bold">❌ خطا: ${err.message}</div>`;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function loadQuestions() {
+            const filterGrade = document.getElementById("filterQGrade").value;
+            const filterLevel = document.getElementById("filterQLevel").value;
+            let query = window.sbClient.from('questions').select('*').order('id', { ascending: false }).limit(100);
+            if (filterGrade) query = query.eq('grade', Number(filterGrade));
+            if (filterLevel) query = query.eq('level', filterLevel);
+            const { data, error } = await query;
+            const container = document.getElementById("questionsList");
+            if (error) {
+                container.innerHTML = `<p class="text-rose-600 text-center py-4">خطا: ${error.message}</p>`;
+                return;
+            }
+            if (!data || data.length === 0) {
+                container.innerHTML = `<p class="text-slate-500 text-center py-4">سوالی نیست.</p>`;
+                return;
+            }
+            container.innerHTML = data.map(q => renderQuestionCard(q, true)).join("");
+        }
+
+        async function loadCustomQuestions() {
+            const filterGrade = document.getElementById("filterCustomGrade").value;
+            let query = window.sbClient.from('questions').select('*').eq('source', 'custom').order('id', { ascending: false });
+            if (filterGrade) query = query.eq('grade', Number(filterGrade));
+            const { data, error } = await query;
+            const container = document.getElementById("customQuestionsList");
+            if (error) {
+                container.innerHTML = `<p class="text-rose-600 text-center py-4">خطا: ${error.message}</p>`;
+                return;
+            }
+            if (!data || data.length === 0) {
+                container.innerHTML = `<p class="text-slate-500 text-center py-4">هنوز سوال دست‌سازی نساخته‌اید. از بخش «بانک سوالات» یا «تیزهوشان» استفاده کنید.</p>`;
+                return;
+            }
+            container.innerHTML = `<p class="text-xs text-slate-500 mb-2">${data.length} سوال دست‌ساز</p>` + data.map(q => renderQuestionCard(q, true)).join("");
+        }
+
+        async function loadGiftedQuestions() {
+            const { data, error } = await window.sbClient.from('questions').select('*').eq('is_gifted', true).order('id', { ascending: false });
+            const container = document.getElementById("giftedQuestionsList");
+            if (error) {
+                container.innerHTML = `<p class="text-rose-600 text-center py-4">خطا: ${error.message}</p>`;
+                return;
+            }
+            if (!data || data.length === 0) {
+                container.innerHTML = `<p class="text-slate-500 text-center py-4">هنوز سوال تیزهوشانی طراحی نکرده‌اید.</p>`;
+                return;
+            }
+            container.innerHTML = `<p class="text-xs text-slate-500 mb-2">${data.length} سوال تیزهوشان</p>` + data.map(q => renderQuestionCard(q, true)).join("");
+        }
+
+        function renderQuestionCard(q, showDelete) {
+            const levelColors = {
+                "ساده": "bg-emerald-100 text-emerald-700",
+                "متوسط": "bg-blue-100 text-blue-700",
+                "سخت": "bg-amber-100 text-amber-700",
+                "خیلی سخت": "bg-orange-100 text-orange-700",
+                "المپیادی": "bg-purple-100 text-purple-700"
+            };
+            const lvl = q.level || "متوسط";
+            const colorClass = levelColors[lvl] || "bg-slate-100 text-slate-700";
+            const badge = q.is_gifted 
+                ? `<span class="text-xs font-bold bg-purple-600 text-white px-2 py-0.5 rounded">🧠 تیزهوشان</span>`
+                : q.source === 'custom' 
+                    ? `<span class="text-xs font-bold bg-emerald-600 text-white px-2 py-0.5 rounded">✍️ دست‌ساز</span>` 
+                    : '';
+            return `
+            <div class="border border-slate-200 rounded-xl p-3 text-sm">
+                <div class="flex justify-between items-start gap-2">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-1 flex-wrap">
+                            <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">پایه ${q.grade}</span>
+                            <span class="text-xs font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded">${q.book_name || 'عمومی'}</span>
+                            <span class="text-xs font-bold ${colorClass} px-2 py-0.5 rounded">${lvl}</span>
+                            ${badge}
+                            ${q.gifted_category ? `<span class="text-xs font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded">${q.gifted_category}</span>` : ''}
+                        </div>
+                        <div class="text-slate-700 mb-1">${q.question}</div>
+                        <div class="text-xs text-slate-500">پاسخ: گزینه ${q.answer}</div>
+                    </div>
+                    ${showDelete ? `<button onclick="deleteQuestion(${q.id})" class="text-rose-600 hover:underline text-xs whitespace-nowrap">حذف</button>` : ''}
+                </div>
+            </div>`;
+        }
+
+        async function deleteQuestion(id) {
+            if (!confirm("حذف شود؟")) return;
+            await window.sbClient.from('questions').delete().eq('id', id);
+            loadQuestions();
+            loadCustomQuestions();
+            loadGiftedQuestions();
+        }
+
+        async function loadExams() {
+            const { data } = await window.sbClient.from('exams').select('*').order('created_at', { ascending: false });
+            document.getElementById("examsTable").innerHTML = (data || []).map(e => `
+                <tr class="border-b">
+                    <td class="p-3 font-bold">${e.title}</td>
+                    <td class="p-3">${e.grade}</td>
+                    <td class="p-3 font-mono text-amber-600">${e.pin}</td>
+                    <td class="p-3">${e.is_comprehensive ? 'جامع' : (e.book_name || 'تک‌کتاب')}</td>
+                    <td class="p-3">${e.duration_minutes || 30} دقیقه</td>
+                </tr>
+            `).join("");
+        }
+
+        // ============ تیزهوشان ============
+        function openGiftedQuestionForm() {
+            document.getElementById("giftedModal").classList.remove("hidden");
+            document.getElementById("giftedModal").classList.add("flex");
+        }
+
+        function closeGiftedForm() {
+            document.getElementById("giftedModal").classList.add("hidden");
+            document.getElementById("giftedModal").classList.remove("flex");
+        }
+
+        async function saveGiftedQuestion() {
+            const category = document.getElementById("giftedCategory").value;
+            const level = document.getElementById("giftedLevel").value;
+            const question = document.getElementById("giftedQuestionText").value.trim();
+            const opt1 = document.getElementById("giftedOpt1").value.trim();
+            const opt2 = document.getElementById("giftedOpt2").value.trim();
+            const opt3 = document.getElementById("giftedOpt3").value.trim();
+            const opt4 = document.getElementById("giftedOpt4").value.trim();
+            const answer = document.getElementById("giftedAnswer").value;
+
+            if (!question || !opt1 || !opt2) {
+                return alert("سوال و حداقل دو گزینه را پر کنید.");
+            }
+
+            const { error } = await window.sbClient.from('questions').insert([{
+                grade: 6,
+                book_name: "تیزهوشان",
+                chapter: category,
+                category: "تیزهوشان",
+                level: level,
+                difficulty: level,
+                question: question,
+                choices: [opt1, opt2, opt3, opt4],
+                answer: answer,
+                source: "custom",
+                is_gifted: true,
+                gifted_category: category
+            }]);
+
+            if (error) return alert("خطا: " + error.message);
+
+            alert("✅ سوال تیزهوشان ذخیره شد.");
+            document.getElementById("giftedQuestionText").value = "";
+            document.getElementById("giftedOpt1").value = "";
+            document.getElementById("giftedOpt2").value = "";
+            document.getElementById("giftedOpt3").value = "";
+            document.getElementById("giftedOpt4").value = "";
+            closeGiftedForm();
+            loadGiftedQuestions();
+        }
+
+        loadUsers();
+    </script>
+</body>
+</html>

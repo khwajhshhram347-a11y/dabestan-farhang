@@ -1,63 +1,319 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>سامانه آزمون‌یار دبستان فرهنگ</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Tahoma, sans-serif; }
-    body { background: #f0f2f5; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
-    .card { background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); width: 100%; max-width: 400px; padding: 30px; text-align: center; }
-    h2 { color: #1e3a8a; margin-bottom: 10px; font-size: 20px; }
-    p { color: #64748b; font-size: 13px; margin-bottom: 25px; }
-    .form-group { margin-bottom: 15px; text-align: right; }
-    label { display: block; margin-bottom: 6px; font-size: 13px; color: #334155; font-weight: bold; }
-    input { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; outline: none; }
-    input:focus { border-color: #2563eb; ring: 2px solid #bfdbfe; }
-    button { width: 100%; padding: 12px; background: #2563eb; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.2s; margin-top: 10px; }
-    button:hover { background: #1d4ed8; }
-    .error { color: #ef4444; font-size: 12px; margin-top: 10px; display: none; }
-    .student-link { margin-top: 20px; font-size: 13px; border-top: 1px solid #e2e8f0; padding-top: 15px; }
-    .student-link a { color: #059669; text-decoration: none; font-weight: bold; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دبستان فرهنگ - سامانه هوشمند آزمون</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4338ca">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Vazirmatn', Tahoma, sans-serif;
+            background: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: #fff;
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            overflow: hidden;
+            display: flex;
+            flex-direction: row;
+        }
+        @media (max-width: 768px) {
+            .container { flex-direction: column; }
+        }
+        .image-side {
+            flex: 1;
+            position: relative;
+            min-height: 300px;
+            background: #e2e8f0;
+        }
+        .image-side img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .image-side .overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.7), transparent);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 24px;
+        }
+        .image-side .overlay h1 {
+            color: #fff;
+            font-size: 24px;
+            font-weight: 800;
+        }
+        .image-side .overlay p {
+            color: #e2e8f0;
+            font-size: 14px;
+            margin-top: 4px;
+        }
+        .form-side {
+            flex: 1;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .form-side .title {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .form-side .icon {
+            width: 64px;
+            height: 64px;
+            background: #eef2ff;
+            color: #4f46e5;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            font-size: 30px;
+        }
+        .form-side h2 {
+            font-size: 24px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+        .form-side .subtitle {
+            font-size: 12px;
+            color: #64748b;
+        }
+        .role-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .role-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: opacity 0.2s;
+        }
+        .role-btn:hover { opacity: 0.9; }
+        .role-btn.admin { background: #4f46e5; }
+        .role-btn.teacher { background: #059669; }
+        .role-btn.student { background: #f59e0b; }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 50;
+        }
+        .modal.show { display: flex; }
+        .modal-box {
+            background: #fff;
+            border-radius: 16px;
+            padding: 24px;
+            width: 100%;
+            max-width: 380px;
+        }
+        .modal-box h3 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        .modal-box label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 4px;
+        }
+        .modal-box input {
+            width: 100%;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px;
+            font-family: inherit;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+        .modal-box input:focus {
+            outline: none;
+            border-color: #4f46e5;
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .modal-buttons button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 12px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .btn-login { background: #4f46e5; color: #fff; }
+        .btn-cancel { background: #e2e8f0; color: #334155; }
+        .error-msg {
+            display: none;
+            font-size: 12px;
+            color: #dc2626;
+            font-weight: 700;
+            background: #fef2f2;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+        .error-msg.show { display: block; }
+    </style>
 </head>
 <body>
 
-<div class="card">
-  <h2>سامانه آزمون‌یار دبستان فرهنگ</h2>
-  <p>ورود آموزگاران و مدیریت آزمون</p>
+    <div class="container">
+        <div class="image-side">
+            <img src="https://i.ibb.co/8LBZrygD/school-jpg.jpg" alt="دبستان فرهنگ">
+            <div class="overlay">
+                <h1>دبستان فرهنگ</h1>
+                <p>سامانه هوشمند آزمون‌یار</p>
+            </div>
+        </div>
 
-  <form id="loginForm">
-    <div class="form-group">
-      <label>نام کاربری:</label>
-      <input type="text" id="username" placeholder="sarparast" required>
+        <div class="form-side">
+            <div class="title">
+                <div class="icon">🏫</div>
+                <h2>ورود به سامانه</h2>
+                <p class="subtitle">نقش خود را انتخاب کنید</p>
+            </div>
+
+            <div class="role-buttons">
+                <button class="role-btn admin" onclick="showLoginForm('admin')">👨‍💼 ورود مدیر مدرسه</button>
+                <button class="role-btn teacher" onclick="showLoginForm('teacher')">👨‍🏫 ورود معلمان</button>
+                <button class="role-btn student" onclick="showLoginForm('student')">🎒 ورود دانش‌آموزان</button>
+            </div>
+        </div>
     </div>
-    <div class="form-group">
-      <label>رمز عبور:</label>
-      <input type="password" id="password" placeholder="••••" required>
+
+    <div id="loginModal" class="modal">
+        <div class="modal-box">
+            <h3 id="modalTitle">ورود</h3>
+            <div id="loginMsg" class="error-msg"></div>
+            <label>نام کاربری</label>
+            <input type="text" id="loginUser" placeholder="نام کاربری">
+            <label>رمز عبور</label>
+            <input type="password" id="loginPass" placeholder="رمز عبور">
+            <div class="modal-buttons">
+                <button class="btn-login" onclick="doLogin()">ورود</button>
+                <button class="btn-cancel" onclick="closeLoginForm()">انصراف</button>
+            </div>
+        </div>
     </div>
-    <button type="submit">ورود به پنل آموزگار</button>
-    <div id="errorMsg" class="error">نام کاربری یا رمز عبور اشتباه است!</div>
-  </form>
 
-  <div class="student-link">
-    دانش‌آموز هستید؟ <a href="student-exam.html">ورود به صفحه آزمون دانش‌آموز</a>
-  </div>
-</div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+    <script>
+        let currentRole = null;
 
-<script>
-  document.getElementById('loginForm').addEventListener('submit', function(e) {
-    e.preventDefault();
-    const u = document.getElementById('username').value.trim();
-    const p = document.getElementById('password').value.trim();
-    
-    if (u === 'sarparast' && p === '1234') {
-      window.location.href = 'dashboard.html';
-    } else {
-      document.getElementById('errorMsg').style.display = 'block';
-    }
-  });
-</script>
+        function showLoginForm(role) {
+            currentRole = role;
+            const titles = { admin: "ورود مدیر مدرسه", teacher: "ورود معلمان", student: "ورود دانش‌آموزان" };
+            document.getElementById("modalTitle").textContent = titles[role];
+            document.getElementById("loginUser").value = "";
+            document.getElementById("loginPass").value = "";
+            document.getElementById("loginMsg").classList.remove("show");
+            document.getElementById("loginModal").classList.add("show");
+        }
 
+        function closeLoginForm() {
+            document.getElementById("loginModal").classList.remove("show");
+        }
+
+        async function doLogin() {
+            const user = document.getElementById("loginUser").value.trim();
+            const pass = document.getElementById("loginPass").value.trim();
+            const msg = document.getElementById("loginMsg");
+
+            if (!user || !pass) {
+                msg.textContent = "نام کاربری و رمز عبور را وارد کنید.";
+                msg.classList.add("show");
+                return;
+            }
+
+            if (currentRole === "student") {
+                window.location.href = "student-exam.html";
+                return;
+            }
+
+            if (!window.sbClient) {
+                msg.textContent = "ارتباط با سرور برقرار نشد. صفحه را رفرش کنید.";
+                msg.classList.add("show");
+                return;
+            }
+
+            try {
+                const { data, error } = await window.sbClient
+                    .from('users')
+                    .select('*')
+                    .eq('username', user)
+                    .eq('password', pass)
+                    .eq('role', currentRole)
+                    .maybeSingle();
+
+                if (error) throw new Error(error.message);
+
+                if (!data) {
+                    msg.textContent = "نام کاربری یا رمز عبور اشتباه است.";
+                    msg.classList.add("show");
+                    return;
+                }
+
+                localStorage.setItem("loggedUser", JSON.stringify(data));
+
+                if (currentRole === "admin") {
+                    window.location.href = "admin-panel.html";
+                } else if (currentRole === "teacher") {
+                    window.location.href = "dashboard.html";
+                }
+            } catch (err) {
+                msg.textContent = "خطا: " + err.message;
+                msg.classList.add("show");
+            }
+        }
+    </script>
+
+    <script>
+      if (typeof navigator.serviceWorker !== 'undefined') {
+        navigator.serviceWorker.register('sw.js')
+      }
+    </script>
 </body>
 </html>
