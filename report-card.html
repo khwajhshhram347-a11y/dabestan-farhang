@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>کارنامه تحلیلی تیزهوشان | دبستان فرهنگ</title>
+  <title>کارنامه تحلیلی | دبستان فرهنگ</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
@@ -21,27 +21,25 @@
 <body class="bg-slate-100 min-h-screen p-6">
   <div class="max-w-4xl mx-auto space-y-6">
 
+    <!-- هدر -->
     <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row md:justify-between md:items-center gap-4 print-card">
       <div>
-        <h1 class="text-xl font-extrabold text-slate-800">کارنامه هوشمند شبیه‌ساز تیزهوشان</h1>
-        <p class="text-xs text-slate-500 mt-1">استان: سیستان و بلوچستان | سامانه هوشمند آزمون‌یار دبستان فرهنگ</p>
-        <p class="text-[11px] text-slate-400 mt-2" id="metaLine">—</p>
+        <h1 class="text-xl font-extrabold text-slate-800">📊 کارنامه تحلیلی آزمون</h1>
+        <p class="text-xs text-slate-500 mt-1" id="metaLine">—</p>
       </div>
       <div class="flex items-center gap-2 no-print">
         <button id="printBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold transition">
-          چاپ کارنامه
+          🖨 چاپ کارنامه
         </button>
         <a href="index.html" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-xl text-sm font-bold transition">
           خروج
         </a>
       </div>
-      <div class="text-left">
-        <span class="inline-block bg-emerald-100 text-emerald-800 text-xs px-3 py-1 rounded-full font-extrabold" id="statusPill">تأیید شده</span>
-      </div>
     </div>
 
+    <!-- پیام قفل بودن -->
     <div id="guardBox" class="hidden bg-rose-50 border border-rose-200 text-rose-900 p-5 rounded-2xl print-card">
-      <div class="font-extrabold mb-2">کارنامه قابل نمایش نیست</div>
+      <div class="font-extrabold mb-2">🔒 کارنامه قابل نمایش نیست</div>
       <div class="text-sm leading-7" id="guardText"></div>
       <div class="mt-4 no-print">
         <a href="index.html" class="inline-block bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition">
@@ -50,25 +48,27 @@
       </div>
     </div>
 
-    <div id="mainBox" class="space-y-6">
+    <!-- محتوای اصلی -->
+    <div id="mainBox" class="space-y-6 hidden">
 
+      <!-- کارت‌های آماری -->
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div class="bg-white p-5 rounded-2xl border border-slate-200 text-center shadow-sm print-card">
-          <p class="text-xs text-slate-500 mb-1">درصد کل (با نمره منفی ۳-۱)</p>
+          <p class="text-xs text-slate-500 mb-1">درصد کل</p>
           <div class="text-3xl font-extrabold text-blue-600" id="percentBox">--٪</div>
-          <p class="text-[11px] text-slate-400 mt-1">محاسبه: (۳×درست − ۱×غلط) ÷ (۳×کل)</p>
+          <p class="text-[11px] text-slate-400 mt-1">(۳×درست − ۱×غلط) ÷ (۳×کل)</p>
         </div>
 
         <div class="bg-white p-5 rounded-2xl border border-slate-200 text-center shadow-sm print-card">
           <p class="text-xs text-slate-500 mb-1">تراز کشوری</p>
           <div class="text-3xl font-extrabold text-indigo-600" id="tarazCountryBox">----</div>
-          <p class="text-xs text-slate-500 mt-1" id="rankCountryBox">رتبه کشوری: --</p>
+          <p class="text-xs text-slate-500 mt-1" id="rankCountryBox">رتبه: --</p>
         </div>
 
         <div class="bg-white p-5 rounded-2xl border border-slate-200 text-center shadow-sm print-card">
           <p class="text-xs text-slate-500 mb-1">تراز استانی</p>
           <div class="text-3xl font-extrabold text-amber-600" id="tarazProvinceBox">----</div>
-          <p class="text-xs text-slate-500 mt-1" id="rankProvinceBox">رتبه استانی: --</p>
+          <p class="text-xs text-slate-500 mt-1" id="rankProvinceBox">رتبه: --</p>
         </div>
 
         <div class="bg-white p-5 rounded-2xl border border-slate-200 text-center shadow-sm print-card">
@@ -78,17 +78,22 @@
         </div>
       </div>
 
+      <!-- نمودار دایره‌ای ساده -->
       <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm print-card">
         <div class="flex items-center justify-between mb-4">
-          <h3 class="font-extrabold text-slate-800 text-sm">وضعیت پاسخ‌گویی</h3>
+          <h3 class="font-extrabold text-slate-800 text-sm">📈 وضعیت پاسخ‌گویی</h3>
           <div class="text-[11px] text-slate-400" id="qLine">—</div>
         </div>
-
+        <div id="chartBox" class="flex justify-center mb-4"></div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center text-sm" id="detailsBox"></div>
+      </div>
 
-        <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+      <!-- شاخص‌های تحلیلی -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm print-card">
+        <h3 class="font-extrabold text-slate-800 text-sm mb-4">📌 شاخص‌های تحلیلی</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
           <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl">
-            <div class="text-xs text-slate-500 mb-1">شاخص ریسک (غلط/پاسخ‌داده‌شده)</div>
+            <div class="text-xs text-slate-500 mb-1">شاخص ریسک</div>
             <div class="font-extrabold text-slate-800" id="riskBox">--٪</div>
           </div>
           <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl">
@@ -102,28 +107,33 @@
         </div>
       </div>
 
+      <!-- کلید سوالات -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm print-card">
+        <h3 class="font-extrabold text-slate-800 text-sm mb-4">🔑 کلید سوالات و پاسخ‌های شما</h3>
+        <div id="answerKeyBox" class="space-y-3"></div>
+      </div>
+
+      <!-- مشاوره -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm print-card">
-          <h3 class="font-extrabold text-slate-800 text-sm mb-3">مشاوره هوشمند (کشوری)</h3>
+          <h3 class="font-extrabold text-slate-800 text-sm mb-3">🧠 مشاوره هوشمند (کشوری)</h3>
           <p class="text-sm leading-7 text-slate-700" id="advisorCountryText">—</p>
         </div>
-
         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm print-card">
-          <h3 class="font-extrabold text-slate-800 text-sm mb-3">مشاوره هوشمند (استانی)</h3>
+          <h3 class="font-extrabold text-slate-800 text-sm mb-3">🧠 مشاوره هوشمند (استانی)</h3>
           <p class="text-sm leading-7 text-slate-700" id="advisorProvinceText">—</p>
         </div>
       </div>
 
+      <!-- نکات کلیدی -->
       <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm print-card">
-        <h3 class="font-extrabold text-slate-800 text-sm mb-3">نکات کلیدی برای جهش تراز</h3>
+        <h3 class="font-extrabold text-slate-800 text-sm mb-3">💡 نکات کلیدی برای جهش تراز</h3>
         <ul class="list-disc pr-5 space-y-2 text-sm leading-7 text-slate-700" id="tipsList"></ul>
       </div>
 
+      <!-- برنامه ۷ روزه -->
       <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm print-card">
-        <div class="flex items-center justify-between gap-3 mb-3">
-          <h3 class="font-extrabold text-slate-800 text-sm">برنامه ۷ روزه پیشنهادی</h3>
-          <span class="text-[11px] text-slate-400">قابل تنظیم توسط آموزگار</span>
-        </div>
+        <h3 class="font-extrabold text-slate-800 text-sm mb-3">📅 برنامه ۷ روزه پیشنهادی</h3>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="planBox"></div>
       </div>
 
@@ -138,34 +148,28 @@
     const guardBox = document.getElementById("guardBox");
     const guardText = document.getElementById("guardText");
     const mainBox = document.getElementById("mainBox");
-    const statusPill = document.getElementById("statusPill");
 
     function showGuard(message) {
       mainBox.classList.add("hidden");
       guardBox.classList.remove("hidden");
       guardText.innerText = message;
-      statusPill.innerText = "قفل شده";
-      statusPill.className = "inline-block bg-rose-100 text-rose-800 text-xs px-3 py-1 rounded-full font-extrabold";
     }
 
     if (reportAllowed !== "yes") {
       showGuard("🔒 کارنامه هنوز توسط معلم منتشر نشده است. پس از فعال‌سازی مجوز در پنل مدیریت می‌توانید این صفحه را مشاهده کنید.");
-    } else {
-      statusPill.innerText = "تأیید شده";
     }
 
     const raw = localStorage.getItem("lastExamResults");
     let results = null;
-
     try { results = raw ? JSON.parse(raw) : null; } catch(e) { results = null; }
 
     if (reportAllowed === "yes" && (!results || typeof results.totalQ === "undefined")) {
-      showGuard("⚠️ هیچ نتیجه‌ای برای نمایش پیدا نشد. ابتدا یک آزمون را تا پایان انجام دهید تا نتیجه در مرورگر ذخیره شود.");
+      showGuard("⚠️ هیچ نتیجه‌ای برای نمایش پیدا نشد. ابتدا یک آزمون را تا پایان انجام دهید.");
     }
 
-    if (guardBox.classList.contains("hidden") === false) {
-      // nothing
-    } else {
+    if (guardBox.classList.contains("hidden")) {
+      mainBox.classList.remove("hidden");
+
       const metrics = calcTizhooshanMetrics(results);
       const advisor = buildAdvisor(results, metrics);
 
@@ -177,9 +181,9 @@
 
       document.getElementById("percentBox").innerText = metrics.percent + "٪";
       document.getElementById("tarazCountryBox").innerText = metrics.country.taraz;
-      document.getElementById("rankCountryBox").innerText = "رتبه کشوری: " + metrics.country.rank;
+      document.getElementById("rankCountryBox").innerText = "رتبه: " + metrics.country.rank;
       document.getElementById("tarazProvinceBox").innerText = metrics.province.taraz;
-      document.getElementById("rankProvinceBox").innerText = "رتبه استانی: " + metrics.province.rank;
+      document.getElementById("rankProvinceBox").innerText = "رتبه: " + metrics.province.rank;
 
       document.getElementById("accuracyBox").innerText = advisor.accuracy + "٪";
       document.getElementById("attemptBox").innerText = "نرخ تلاش: " + advisor.attemptRate + "٪";
@@ -189,6 +193,34 @@
         <div class="bg-rose-50 text-rose-800 p-3 rounded-xl border border-rose-100 font-bold">❌ ${results.wrong} غلط</div>
         <div class="bg-slate-50 text-slate-700 p-3 rounded-xl border border-slate-200 font-bold">⚪ ${results.blank} سفید</div>
         <div class="bg-indigo-50 text-indigo-800 p-3 rounded-xl border border-indigo-100 font-bold">📊 ${results.totalQ} سؤال</div>
+      `;
+
+      // نمودار دایره‌ای ساده با SVG
+      const total = results.totalQ || 1;
+      const correctPct = (results.correct / total) * 100;
+      const wrongPct = (results.wrong / total) * 100;
+      const blankPct = (results.blank / total) * 100;
+
+      const radius = 60;
+      const circumference = 2 * Math.PI * radius;
+      const correctDash = (correctPct / 100) * circumference;
+      const wrongDash = (wrongPct / 100) * circumference;
+      const blankDash = (blankPct / 100) * circumference;
+
+      document.getElementById("chartBox").innerHTML = `
+        <svg width="160" height="160" viewBox="0 0 160 160">
+          <circle cx="80" cy="80" r="${radius}" fill="none" stroke="#e2e8f0" stroke-width="20"/>
+          <circle cx="80" cy="80" r="${radius}" fill="none" stroke="#10b981" stroke-width="20"
+            stroke-dasharray="${correctDash} ${circumference}" stroke-dashoffset="0"
+            transform="rotate(-90 80 80)"/>
+          <circle cx="80" cy="80" r="${radius}" fill="none" stroke="#f43f5e" stroke-width="20"
+            stroke-dasharray="${wrongDash} ${circumference}" stroke-dashoffset="${-correctDash}"
+            transform="rotate(-90 80 80)"/>
+          <circle cx="80" cy="80" r="${radius}" fill="none" stroke="#94a3b8" stroke-width="20"
+            stroke-dasharray="${blankDash} ${circumference}" stroke-dashoffset="${-(correctDash + wrongDash)}"
+            transform="rotate(-90 80 80)"/>
+          <text x="80" y="85" text-anchor="middle" font-size="20" font-weight="bold" fill="#1e293b">${metrics.percent}٪</text>
+        </svg>
       `;
 
       document.getElementById("riskBox").innerText = advisor.riskIndex + "٪";
@@ -222,6 +254,56 @@
         `;
         planBox.appendChild(card);
       });
+
+      // کلید سوالات
+      const answerKeyBox = document.getElementById("answerKeyBox");
+      const studentAnswers = results.answers || {};
+      const questionsList = results.questions || [];
+
+      if (questionsList.length === 0) {
+        answerKeyBox.innerHTML = `<p class="text-sm text-slate-500">کلید سوالات در دسترس نیست. (سوالات در نتایج ذخیره نشده‌اند)</p>`;
+      } else {
+        answerKeyBox.innerHTML = questionsList.map((q, idx) => {
+          const stuAns = studentAnswers[idx];
+          const correctAns = q.answer;
+          const stuAnsText = stuAns !== undefined ? (q.choices?.[stuAns] || "-") : "سفید";
+          const correctAnsText = typeof correctAns === "number" 
+            ? (q.choices?.[correctAns] || "-") 
+            : (q.choices?.[["A","B","C","D","الف","ب","ج","د"].indexOf(String(correctAns).trim())] || "-");
+
+          let statusIcon = "⚪";
+          let statusColor = "text-slate-500";
+          if (stuAns !== undefined) {
+            const stuIdx = typeof stuAns === "number" ? stuAns : ["A","B","C","D","الف","ب","ج","د"].indexOf(String(stuAns).trim());
+            const corrIdx = typeof correctAns === "number" ? correctAns : ["A","B","C","D","الف","ب","ج","د"].indexOf(String(correctAns).trim());
+            if (stuIdx === corrIdx) { statusIcon = "✅"; statusColor = "text-emerald-600"; }
+            else { statusIcon = "❌"; statusColor = "text-rose-600"; }
+          }
+
+          return `
+            <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
+              <div class="flex items-start gap-3">
+                <span class="text-lg ${statusColor}">${statusIcon}</span>
+                <div class="flex-1">
+                  <div class="font-bold text-sm text-slate-800 mb-1">سوال ${idx + 1}</div>
+                  <div class="text-sm text-slate-700 mb-2">${q.question || "-"}</div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                    <div class="bg-white p-2 rounded-lg border border-slate-200">
+                      <span class="text-slate-500">پاسخ شما:</span>
+                      <span class="font-bold ${statusColor}">${stuAnsText}</span>
+                    </div>
+                    <div class="bg-white p-2 rounded-lg border border-emerald-200">
+                      <span class="text-slate-500">پاسخ صحیح:</span>
+                      <span class="font-bold text-emerald-700">${correctAnsText}</span>
+                    </div>
+                  </div>
+                  ${q.explanation ? `<div class="mt-2 text-xs text-slate-600 bg-amber-50 p-2 rounded-lg border border-amber-200">💡 توضیح: ${q.explanation}</div>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
 
       document.getElementById("printBtn").addEventListener("click", () => window.print());
     }

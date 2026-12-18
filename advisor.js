@@ -1,4 +1,4 @@
-// advisor.js — دبستان فرهنگ
+// advisor.js — دبستان فرهنگ (نسخه بهبودیافته)
 
 function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
 

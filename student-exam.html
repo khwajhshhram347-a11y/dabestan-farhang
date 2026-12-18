@@ -8,43 +8,16 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     body { font-family: 'Vazirmatn', 'Tahoma', sans-serif; }
-
-    .frac {
-      display: inline-block;
-      vertical-align: middle;
-      text-align: center;
-      margin: 0 4px;
-      font-size: 1.05em;
-    }
-    .frac .num {
-      display: block;
-      border-bottom: 1.5px solid currentColor;
-      padding: 0 6px 1px 6px;
-      line-height: 1.2;
-    }
-    .frac .den {
-      display: block;
-      padding: 1px 6px 0 6px;
-      line-height: 1.2;
-    }
-
-    .option-label.selected {
-      background: rgba(99, 102, 241, 0.2) !important;
-      border-color: rgb(99, 102, 241) !important;
-    }
-
-    @keyframes pulseRed {
-      0%, 100% { color: #f43f5e; }
-      50% { color: #fda4af; }
-    }
-    .timer-warning {
-      animation: pulseRed 1s infinite;
-    }
+    .frac { display: inline-block; vertical-align: middle; text-align: center; margin: 0 4px; font-size: 1.05em; }
+    .frac .num { display: block; border-bottom: 1.5px solid currentColor; padding: 0 6px 1px 6px; line-height: 1.2; }
+    .frac .den { display: block; padding: 1px 6px 0 6px; line-height: 1.2; }
+    .option-label.selected { background: rgba(99, 102, 241, 0.2) !important; border-color: rgb(99, 102, 241) !important; }
+    @keyframes pulseRed { 0%, 100% { color: #f43f5e; } 50% { color: #fda4af; } }
+    .timer-warning { animation: pulseRed 1s infinite; }
   </style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen flex items-center justify-center p-4">
 
-  <!-- کارت ورود -->
   <div class="w-full max-w-md bg-slate-800 p-6 rounded-2xl shadow-xl border border-slate-700" id="loginCard">
     <div class="text-center mb-6">
       <div class="text-4xl mb-2">🏫</div>
@@ -67,9 +40,7 @@
     </div>
   </div>
 
-  <!-- کارت آزمون -->
   <div class="w-full max-w-3xl bg-slate-800 p-6 rounded-2xl shadow-xl border border-slate-700 hidden" id="examCard">
-
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4 pb-3 border-b border-slate-700">
       <div>
         <h2 id="examTitle" class="text-lg font-bold">عنوان آزمون</h2>
@@ -102,12 +73,8 @@
     </div>
 
     <div class="flex gap-3 mt-6">
-      <button id="btnPrev" class="flex-1 py-2.5 bg-slate-700 hover:bg-slate-600 font-bold rounded-xl transition disabled:opacity-40 disabled:cursor-not-allowed">
-        ← سوال قبل
-      </button>
-      <button id="btnNext" class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-500 font-bold rounded-xl transition disabled:opacity-40 disabled:cursor-not-allowed">
-        سوال بعد →
-      </button>
+      <button id="btnPrev" class="flex-1 py-2.5 bg-slate-700 hover:bg-slate-600 font-bold rounded-xl transition disabled:opacity-40 disabled:cursor-not-allowed">← سوال قبل</button>
+      <button id="btnNext" class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-500 font-bold rounded-xl transition disabled:opacity-40 disabled:cursor-not-allowed">سوال بعد →</button>
     </div>
 
     <button id="btnFinish" class="w-full mt-3 py-3 bg-emerald-600 hover:bg-emerald-500 font-bold rounded-xl transition shadow-lg shadow-emerald-600/30">
@@ -129,7 +96,6 @@
 
     let totalTimerInterval = null;
     let remainingTotalSeconds = 0;
-
     let questionTimerInterval = null;
     let remainingQuestionSeconds = 0;
 
@@ -147,35 +113,21 @@
     const btnPrev = document.getElementById("btnPrev");
     const btnNext = document.getElementById("btnNext");
 
-    // ==================== ضدتقلب ====================
     function logViolation(type, detail) {
       if (!examActive) return;
-
       const item = {
         student_name: currentStudentName,
         type: type,
         detail: detail || "",
         created_at: new Date().toISOString()
       };
-
-      // محلی
       try {
         const violations = JSON.parse(localStorage.getItem("farhang_violations") || "[]");
-        violations.push({
-          studentName: currentStudentName,
-          type: type,
-          detail: detail || "",
-          timestamp: item.created_at
-        });
+        violations.push({ studentName: currentStudentName, type, detail: detail || "", timestamp: item.created_at });
         if (violations.length > 100) violations.shift();
         localStorage.setItem("farhang_violations", JSON.stringify(violations));
       } catch(e) {}
-
-      // ابری
-      if (window.sbClient) {
-        window.sbClient.from('violations').insert([item]).then(() => {});
-      }
-
+      if (window.sbClient) window.sbClient.from('violations').insert([item]).then(() => {});
       console.log("⚠️ تخلف:", type, detail);
     }
 
@@ -200,10 +152,8 @@
       if (e.key === "PrintScreen") logViolation("screenshot_key", "PrintScreen");
     });
 
-    // ==================== نشست زنده ====================
     async function upsertLiveSession(progress, status = "online") {
       if (!window.sbClient || !activeExam) return;
-
       const payload = {
         id: liveSessionId || studentId,
         exam_pin: activeExam.pin || "",
@@ -215,24 +165,15 @@
         answers: studentAnswers,
         last_ping: new Date().toISOString()
       };
-
       try {
-        const { data, error } = await window.sbClient
-          .from('live_sessions')
-          .upsert([payload], { onConflict: 'id' })
-          .select();
-
+        const { data } = await window.sbClient.from('live_sessions').upsert([payload], { onConflict: 'id' }).select();
         if (data && data[0]) liveSessionId = data[0].id;
-      } catch (e) {
-        console.warn("live_sessions خطا:", e.message);
-      }
+      } catch (e) { console.warn("live_sessions خطا:", e.message); }
     }
 
-    // ==================== نمایش کسر ====================
     function renderFractions(text) {
       if (!text) return "";
-      return String(text).replace(/\[(\d+)\/(\d+)\]/g,
-        '<span class="frac"><span class="num">$1</span><span class="den">$2</span></span>');
+      return String(text).replace(/\[(\d+)\/(\d+)\]/g, '<span class="frac"><span class="num">$1</span><span class="den">$2</span></span>');
     }
 
     function normalizeDigits(str) {
@@ -242,7 +183,6 @@
         .trim();
     }
 
-    // ==================== ورود ====================
     btnStart.addEventListener("click", async () => {
       const name = document.getElementById("stuName").value.trim();
       let pin = normalizeDigits(document.getElementById("stuPin").value);
@@ -257,9 +197,7 @@
       statusMsg.classList.remove("hidden");
 
       try {
-        const { data, error } = await window.sbClient
-          .from('exams').select('*').eq('pin', pin).maybeSingle();
-
+        const { data, error } = await window.sbClient.from('exams').select('*').eq('pin', pin).maybeSingle();
         if (error) throw new Error(error.message);
         if (!data) {
           alert("آزمونی با این پین‌کد یافت نشد.");
@@ -273,14 +211,10 @@
         currentStudentName = name;
 
         questions = data.questions;
-        if (typeof questions === "string") {
-          try { questions = JSON.parse(questions); } catch(e) { questions = []; }
-        }
+        if (typeof questions === "string") { try { questions = JSON.parse(questions); } catch(e) { questions = []; } }
 
         questionTimes = data.question_times;
-        if (typeof questionTimes === "string") {
-          try { questionTimes = JSON.parse(questionTimes); } catch(e) { questionTimes = []; }
-        }
+        if (typeof questionTimes === "string") { try { questionTimes = JSON.parse(questionTimes); } catch(e) { questionTimes = []; } }
         if (!Array.isArray(questionTimes) || questionTimes.length !== questions.length) {
           questionTimes = questions.map(() => 60);
         }
@@ -305,13 +239,11 @@
         examMetaEl.textContent = metaParts.join(" | ");
 
         totalQNum.textContent = questions.length;
-
         loginCard.classList.add("hidden");
         examCard.classList.remove("hidden");
         examActive = true;
 
         logViolation("exam_started", `شروع آزمون توسط ${name}`);
-
         startTotalTimer(data.duration_minutes || 30);
 
         currentIndex = 0;
@@ -326,7 +258,6 @@
       }
     });
 
-    // ==================== تایمر کل ====================
     function startTotalTimer(minutes) {
       remainingTotalSeconds = minutes * 60;
       updateTotalTimerDisplay();
@@ -347,14 +278,10 @@
       const m = Math.floor(remainingTotalSeconds / 60);
       const s = remainingTotalSeconds % 60;
       totalTimerEl.textContent = `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
-      if (remainingTotalSeconds <= 60) {
-        totalTimerEl.className = "text-xl font-mono font-bold text-rose-500 timer-warning";
-      } else {
-        totalTimerEl.className = "text-xl font-mono font-bold text-amber-400";
-      }
+      if (remainingTotalSeconds <= 60) totalTimerEl.className = "text-xl font-mono font-bold text-rose-500 timer-warning";
+      else totalTimerEl.className = "text-xl font-mono font-bold text-amber-400";
     }
 
-    // ==================== تایمر هر سوال ====================
     function startQuestionTimer(seconds) {
       clearInterval(questionTimerInterval);
       remainingQuestionSeconds = seconds;
@@ -364,11 +291,8 @@
         updateQuestionTimerDisplay();
         if (remainingQuestionSeconds <= 0) {
           clearInterval(questionTimerInterval);
-          if (currentIndex < questions.length - 1) {
-            showQuestion(currentIndex + 1);
-          } else {
-            alert("⏰ زمان این سوال تمام شد. شما در آخرین سوال بودید.");
-          }
+          if (currentIndex < questions.length - 1) showQuestion(currentIndex + 1);
+          else alert("⏰ زمان این سوال تمام شد. شما در آخرین سوال بودید.");
         }
       }, 1000);
     }
@@ -376,16 +300,11 @@
     function updateQuestionTimerDisplay() {
       const s = remainingQuestionSeconds;
       questionTimerEl.textContent = `${s} ثانیه`;
-      if (s <= 10) {
-        questionTimerEl.className = "text-base font-mono font-bold text-rose-500 timer-warning";
-      } else if (s <= 30) {
-        questionTimerEl.className = "text-base font-mono font-bold text-amber-400";
-      } else {
-        questionTimerEl.className = "text-base font-mono font-bold text-emerald-400";
-      }
+      if (s <= 10) questionTimerEl.className = "text-base font-mono font-bold text-rose-500 timer-warning";
+      else if (s <= 30) questionTimerEl.className = "text-base font-mono font-bold text-amber-400";
+      else questionTimerEl.className = "text-base font-mono font-bold text-emerald-400";
     }
 
-    // ==================== نمایش سوال ====================
     function showQuestion(index) {
       currentIndex = index;
       const q = questions[index];
@@ -393,9 +312,7 @@
 
       currentQNum.textContent = index + 1;
       progressBar.style.width = `${((index + 1) / questions.length) * 100}%`;
-
-      const progress = Math.round(((index + 1) / questions.length) * 100);
-      upsertLiveSession(progress, "online");
+      upsertLiveSession(Math.round(((index + 1) / questions.length) * 100), "online");
 
       const questionText = renderFractions(q.question || q.text || "");
       const choices = q.choices || q.options || [];
@@ -407,9 +324,7 @@
         choicesHtml += `
           <label class="option-label flex items-center gap-3 p-3 rounded-lg bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 cursor-pointer transition ${isSelected ? 'selected' : ''}"
                  onclick="selectAnswer(${index}, ${cIdx}, this)">
-            <input type="radio" name="q_current" value="${cIdx}" 
-                   ${isSelected ? 'checked' : ''}
-                   class="text-indigo-600 focus:ring-indigo-500 h-4 w-4 flex-shrink-0">
+            <input type="radio" name="q_current" value="${cIdx}" ${isSelected ? 'checked' : ''} class="text-indigo-600 focus:ring-indigo-500 h-4 w-4 flex-shrink-0">
             <span class="text-xs font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded">${label}</span>
             <span class="text-sm">${renderFractions(c)}</span>
           </label>
@@ -427,32 +342,22 @@
       `;
 
       startQuestionTimer(questionTimes[index]);
-
       btnPrev.disabled = index === 0;
       btnNext.disabled = index === questions.length - 1;
     }
 
     function selectAnswer(qIndex, cIdx, labelEl) {
       studentAnswers[qIndex] = cIdx;
-      const allLabels = questionCard.querySelectorAll('.option-label');
-      allLabels.forEach(l => l.classList.remove('selected'));
+      questionCard.querySelectorAll('.option-label').forEach(l => l.classList.remove('selected'));
       labelEl.classList.add('selected');
       upsertLiveSession(Math.round(((currentIndex + 1) / questions.length) * 100), "online");
     }
 
-    btnPrev.addEventListener("click", () => {
-      if (currentIndex > 0) showQuestion(currentIndex - 1);
-    });
+    btnPrev.addEventListener("click", () => { if (currentIndex > 0) showQuestion(currentIndex - 1); });
+    btnNext.addEventListener("click", () => { if (currentIndex < questions.length - 1) showQuestion(currentIndex + 1); });
 
-    btnNext.addEventListener("click", () => {
-      if (currentIndex < questions.length - 1) showQuestion(currentIndex + 1);
-    });
-
-    // ==================== پایان آزمون ====================
     async function finishExam(auto = false) {
-      if (!auto) {
-        if (!confirm("آیا از ثبت نهایی اطمینان دارید؟")) return;
-      }
+      if (!auto) { if (!confirm("آیا از ثبت نهایی اطمینان دارید؟")) return; }
 
       clearInterval(totalTimerInterval);
       clearInterval(questionTimerInterval);
@@ -476,13 +381,19 @@
         blank: blank,
         studentName: currentStudentName,
         examTitle: activeExam?.title || "آزمون",
-        finishedAt: new Date().toISOString()
+        finishedAt: new Date().toISOString(),
+        questions: questions.map(q => ({
+          question: q.question || q.text || "",
+          choices: q.choices || q.options || [],
+          answer: q.answer,
+          explanation: q.explanation || ""
+        })),
+        answers: studentAnswers
       };
       localStorage.setItem("lastExamResults", JSON.stringify(results));
 
       logViolation("exam_finished", `نمره: ${correct} از ${total}`);
 
-      // ذخیره نتیجه در Supabase
       if (window.sbClient && activeExam) {
         try {
           await window.sbClient.from('results').insert([{
@@ -496,15 +407,11 @@
             answers: studentAnswers,
             finished_at: new Date().toISOString()
           }]);
-        } catch (e) {
-          console.warn("ذخیره نتیجه در سرور ناموفق:", e.message);
-        }
-
+        } catch (e) { console.warn("ذخیره نتیجه در سرور ناموفق:", e.message); }
         upsertLiveSession(100, "finished");
       }
 
       examActive = false;
-
       alert(`✅ آزمون ثبت شد!\n\n✔ درست: ${correct}\n✘ غلط: ${wrong}\n⚪ سفید: ${blank}\n📊 مجموع: ${total}`);
 
       if (confirm("آیا می‌خواهید کارنامه خود را ببینید؟")) {
