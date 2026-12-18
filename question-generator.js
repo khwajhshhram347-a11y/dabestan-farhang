@@ -1,4 +1,4 @@
-// question-generator.js — تولید خودکار سوالات با فصل و درس
+// question-generator.js — تولید سوالات سخت‌تر و مفهومی
 
 function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
 function shuffle(arr) {
@@ -6,6 +6,8 @@ function shuffle(arr) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
+function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+
 function makeChoices(correct, wrongs) {
   const all = [String(correct), ...wrongs.map(String)];
   const unique = [...new Set(all)];
@@ -20,39 +22,54 @@ function makeChoices(correct, wrongs) {
   return { choices: shuffled, answer: letters[answerIndex] };
 }
 
+// ==================== ریاضی ====================
 function generateMathQuestions(grade, chapter, lesson, level, count) {
   const questions = [];
   for (let i = 0; i < count; i++) {
     let q = null;
-    if (chapter.includes("عدد") || chapter.includes("الگو") || chapter.includes("جمع") || chapter.includes("تفریق")) {
-      const max = grade === 1 ? 10 : grade === 2 ? 50 : grade === 3 ? 100 : grade === 4 ? 500 : grade === 5 ? 1000 : 5000;
-      const a = randInt(1, max), b = randInt(1, max);
-      const isAdd = Math.random() > 0.5;
-      const result = isAdd ? a + b : Math.abs(a - b);
-      const op = isAdd ? "+" : "−";
-      const { choices, answer } = makeChoices(result, [result + 1, result - 1, result + 2, result - 2]);
-      q = { question: `${a} ${op} ${b} = ?`, choices, answer, explanation: isAdd ? `${a} + ${b} = ${result}` : `${a} − ${b} = ${result}` };
+    const lvl = level || "متوسط";
+
+    if (chapter.includes("عدد") || chapter.includes("الگو")) {
+      const a = randInt(10, 100), b = randInt(2, 10), c = randInt(2, 10);
+      const result = (a + b) * c;
+      const { choices, answer } = makeChoices(result, [result + 5, result - 5, result + 10, result - 10]);
+      q = { question: `(${a} + ${b}) × ${c} = ?`, choices, answer, explanation: `اول ${a}+${b}=${a+b}، سپس × ${c} = ${result}` };
     } else if (chapter.includes("کسر")) {
-      const den = randInt(2, 12), num1 = randInt(1, den - 1), num2 = randInt(1, den - 1);
-      const sumNum = num1 + num2;
-      const correct = `[${sumNum}/${den}]`;
-      const choices = [correct, `[${Math.max(1, sumNum - 1)}/${den}]`, `[${sumNum + 1}/${den}]`, `[${sumNum}/${den + 1}]`];
-      const shuffled = shuffle(choices);
-      const answer = ["A", "B", "C", "D"][shuffled.indexOf(correct)];
-      q = { question: `[${num1}/${den}] + [${num2}/${den}] = ?`, choices: shuffled, answer, explanation: `مخرج برابر است؛ صورت‌ها جمع می‌شوند: ${num1} + ${num2} = ${sumNum}` };
+      const den1 = randInt(2, 8), den2 = randInt(2, 8);
+      const num1 = randInt(1, den1 - 1), num2 = randInt(1, den2 - 1);
+      if (lvl === "سخت" || lvl === "خیلی سخت") {
+        const lcm = den1 * den2 / gcd(den1, den2);
+        const sumNum = num1 * (lcm / den1) + num2 * (lcm / den2);
+        const correct = `[${sumNum}/${lcm}]`;
+        const choices = [correct, `[${sumNum + 1}/${lcm}]`, `[${sumNum}/${lcm + 1}]`, `[${sumNum - 1}/${lcm}]`];
+        const shuffled = shuffle(choices);
+        const answer = ["A", "B", "C", "D"][shuffled.indexOf(correct)];
+        q = { question: `[${num1}/${den1}] + [${num2}/${den2}] = ?`, choices: shuffled, answer, explanation: `مخرج مشترک ${lcm}؛ صورت‌ها: ${num1*(lcm/den1)} + ${num2*(lcm/den2)} = ${sumNum}` };
+      } else {
+        const sumNum = num1 + num2;
+        const correct = `[${sumNum}/${den1}]`;
+        const choices = [correct, `[${sumNum + 1}/${den1}]`, `[${sumNum - 1}/${den1}]`, `[${sumNum}/${den1 + 1}]`];
+        const shuffled = shuffle(choices);
+        const answer = ["A", "B", "C", "D"][shuffled.indexOf(correct)];
+        q = { question: `[${num1}/${den1}] + [${num2}/${den1}] = ?`, choices: shuffled, answer, explanation: `مخرج برابر؛ صورت‌ها: ${num1} + ${num2} = ${sumNum}` };
+      }
     } else if (chapter.includes("درصد")) {
-      const percent = [5, 10, 20, 25, 50, 75][randInt(0, 5)];
-      const base = [100, 200, 400, 500, 800, 1000][randInt(0, 5)];
+      const percent = randInt(5, 75);
+      const base = randInt(100, 1000);
       const result = (percent * base) / 100;
       const { choices, answer } = makeChoices(result, [result + 10, result - 10, result + 5, result - 5]);
       q = { question: `${percent}٪ از ${base} چند است؟`, choices, answer, explanation: `${percent}٪ × ${base} = ${result}` };
-    } else if (chapter.includes("هندسه") || chapter.includes("محیط") || chapter.includes("مساحت")) {
-      const a = randInt(2, 20), b = randInt(2, 20);
-      const isArea = chapter.includes("مساحت");
-      const result = isArea ? a * b : 2 * (a + b);
-      const op = isArea ? "مساحت" : "محیط";
-      const { choices, answer } = makeChoices(result, [result + 2, result - 2, result + 5, result - 5]);
-      q = { question: `${op} مستطیلی به ابعاد ${a} و ${b} چند است؟`, choices, answer, explanation: isArea ? `مساحت = ${a} × ${b} = ${result}` : `محیط = ۲×(${a}+${b}) = ${result}` };
+    } else if (chapter.includes("هندسه") || chapter.includes("مساحت") || chapter.includes("محیط")) {
+      const a = randInt(5, 20), b = randInt(5, 20);
+      if (chapter.includes("مساحت")) {
+        const result = a * b;
+        const { choices, answer } = makeChoices(result, [result + 2, result - 2, result + 5, result - 5]);
+        q = { question: `مساحت مستطیلی به ابعاد ${a} و ${b} چند است؟`, choices, answer, explanation: `مساحت = ${a} × ${b} = ${result}` };
+      } else {
+        const result = 2 * (a + b);
+        const { choices, answer } = makeChoices(result, [result + 2, result - 2, result + 5, result - 5]);
+        q = { question: `محیط مستطیلی به ابعاد ${a} و ${b} چند است؟`, choices, answer, explanation: `محیط = ۲×(${a}+${b}) = ${result}` };
+      }
     } else if (chapter.includes("معادله")) {
       const x = randInt(1, 20), a = randInt(2, 10), b = randInt(1, 30);
       const result = a * x + b;
@@ -69,6 +86,7 @@ function generateMathQuestions(grade, chapter, lesson, level, count) {
       const { choices, answer } = makeChoices(result, [result + a, result - a, result + 1, result - 1]);
       q = { question: `${a} × ${b} = ?`, choices, answer, explanation: `${a} × ${b} = ${result}` };
     }
+
     if (q) questions.push({
       grade, book_name: "ریاضی", chapter, lesson, category: "ریاضی",
       level, difficulty: level, question: q.question, choices: q.choices, answer: q.answer, explanation: q.explanation || ""
@@ -77,6 +95,7 @@ function generateMathQuestions(grade, chapter, lesson, level, count) {
   return questions;
 }
 
+// ==================== فارسی ====================
 function generatePersianQuestions(grade, chapter, lesson, level, count) {
   const pairs = [
     { word: "بزرگ", syn: "عظیم", ant: "کوچک" },
@@ -99,10 +118,10 @@ function generatePersianQuestions(grade, chapter, lesson, level, count) {
   for (let i = 0; i < count; i++) {
     const p = pairs[randInt(0, pairs.length - 1)];
     let q;
-    if (chapter.includes("مترادف") || lesson.includes("مترادف")) {
+    if (chapter.includes("مترادف")) {
       const { choices, answer } = makeChoices(p.syn, [p.ant, "سرگردانی", "کوشش", p.word]);
       q = { question: `مترادف «${p.word}» کدام است؟`, choices, answer, explanation: `«${p.word}» و «${p.syn}» معنی یکسانی دارند.` };
-    } else if (chapter.includes("متضاد") || lesson.includes("متضاد")) {
+    } else if (chapter.includes("متضاد")) {
       const { choices, answer } = makeChoices(p.ant, [p.syn, "هم‌معنی", p.word, "نامعلوم"]);
       q = { question: `متضاد «${p.word}» کدام است؟`, choices, answer, explanation: `«${p.word}» و «${p.ant}» معنی مخالف دارند.` };
     } else {
@@ -117,6 +136,7 @@ function generatePersianQuestions(grade, chapter, lesson, level, count) {
   return questions;
 }
 
+// ==================== علوم ====================
 function generateScienceQuestions(grade, chapter, lesson, level, count) {
   const facts = [
     { q: "واحد سازنده بدن موجودات زنده چیست؟", a: "سلول", w: ["بافت", "اندام", "دستگاه"], exp: "سلول کوچک‌ترین واحد ساختاری و عملکردی موجودات زنده است." },
@@ -146,6 +166,7 @@ function generateScienceQuestions(grade, chapter, lesson, level, count) {
   return questions;
 }
 
+// ==================== اجتماعی ====================
 function generateSocialQuestions(grade, chapter, lesson, level, count) {
   const facts = [
     { q: "پایتخت ایران کدام شهر است؟", a: "تهران", w: ["اصفهان", "شیراز", "تبریز"], exp: "تهران پایتخت ایران است." },
@@ -169,6 +190,7 @@ function generateSocialQuestions(grade, chapter, lesson, level, count) {
   return questions;
 }
 
+// ==================== قرآن ====================
 function generateQuranQuestions(grade, chapter, lesson, level, count) {
   const facts = [
     { q: "سوره حمد چند آیه دارد؟", a: "۷ آیه", w: ["۵ آیه", "۱۰ آیه", "۱۲ آیه"], exp: "سوره حمد ۷ آیه دارد." },
@@ -188,6 +210,7 @@ function generateQuranQuestions(grade, chapter, lesson, level, count) {
   return questions;
 }
 
+// ==================== هدیه‌های آسمان ====================
 function generateHedayehQuestions(grade, chapter, lesson, level, count) {
   const facts = [
     { q: "نماز صبح چند رکعت است؟", a: "۲ رکعت", w: ["۳ رکعت", "۴ رکعت", "۱ رکعت"], exp: "نماز صبح ۲ رکعت است." },
@@ -207,6 +230,7 @@ function generateHedayehQuestions(grade, chapter, lesson, level, count) {
   return questions;
 }
 
+// ==================== ذخیره و اجرا ====================
 async function saveBatchToSupabase(questions, onProgress) {
   if (!window.sbClient) throw new Error("Supabase client ready نیست.");
   const BATCH = 50;
@@ -222,29 +246,26 @@ async function saveBatchToSupabase(questions, onProgress) {
 }
 
 async function generateCompleteBank(onProgress) {
-  const chaptersMap = {
-    "ریاضی": ["فصل ۱ - عدد و الگو", "فصل ۲ - کسر", "فصل ۳ - نسبت و درصد", "فصل ۴ - هندسه", "فصل ۵ - اندازه‌گیری", "فصل ۶ - آمار و احتمال", "فصل ۷ - معادله"],
-    "فارسی": ["مترادف", "متضاد", "درک متن", "دستور"],
-    "علوم": ["فصل ۱ - ماده", "فصل ۲ - انرژی", "فصل ۳ - زمین", "فصل ۴ - بدن", "فصل ۵ - حیوانات", "فصل ۶ - گیاهان"],
-    "اجتماعی": ["فصل ۱ - جغرافیا", "فصل ۲ - تاریخ", "فصل ۳ - مدنی"],
-    "قرآن": ["فصل ۱ - روخوانی", "فصل ۲ - معنی"],
-    "هدیه‌های آسمان": ["فصل ۱ - داستان‌ها", "فصل ۲ - احکام"]
-  };
-  const levels = ["ساده", "متوسط", "سخت", "خیلی سخت", "المپیادی"];
   const allQuestions = [];
+  const cur = window.CURRICULUM;
 
   for (let grade = 1; grade <= 6; grade++) {
-    for (const book of Object.keys(chaptersMap)) {
-      for (const chapter of chaptersMap[book]) {
-        for (const level of levels) {
-          let qs = [];
-          if (book === "ریاضی") qs = generateMathQuestions(grade, chapter, "", level, 30);
-          else if (book === "فارسی") qs = generatePersianQuestions(grade, chapter, "", level, 30);
-          else if (book === "علوم") qs = generateScienceQuestions(grade, chapter, "", level, 30);
-          else if (book === "اجتماعی") qs = generateSocialQuestions(grade, chapter, "", level, 30);
-          else if (book === "قرآن") qs = generateQuranQuestions(grade, chapter, "", level, 30);
-          else if (book === "هدیه‌های آسمان") qs = generateHedayehQuestions(grade, chapter, "", level, 30);
-          allQuestions.push(...qs);
+    for (const book of Object.keys(cur)) {
+      const gradeChapters = cur[book][grade];
+      if (!gradeChapters) continue;
+      for (const chObj of gradeChapters) {
+        for (const lesson of chObj.lessons) {
+          const levels = ["ساده", "متوسط", "سخت", "خیلی سخت"];
+          for (const level of levels) {
+            let qs = [];
+            if (book === "ریاضی") qs = generateMathQuestions(grade, chObj.chapter, lesson, level, 20);
+            else if (book === "فارسی") qs = generatePersianQuestions(grade, chObj.chapter, lesson, level, 20);
+            else if (book === "علوم") qs = generateScienceQuestions(grade, chObj.chapter, lesson, level, 20);
+            else if (book === "اجتماعی") qs = generateSocialQuestions(grade, chObj.chapter, lesson, level, 20);
+            else if (book === "قرآن") qs = generateQuranQuestions(grade, chObj.chapter, lesson, level, 20);
+            else if (book === "هدیه‌های آسمان") qs = generateHedayehQuestions(grade, chObj.chapter, lesson, level, 20);
+            allQuestions.push(...qs);
+          }
         }
       }
       console.log(`✅ پایه ${grade} - ${book}`);

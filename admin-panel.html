@@ -24,7 +24,6 @@
     </header>
 
     <main class="max-w-6xl mx-auto p-6">
-        <!-- تب‌ها -->
         <div class="flex gap-2 mb-6 overflow-x-auto pb-2">
             <button onclick="switchTab('users')" id="tab-users" class="tab-btn bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap">👥 کاربران</button>
             <button onclick="switchTab('teachers')" id="tab-teachers" class="tab-btn bg-white text-slate-700 px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap border border-slate-200">👨‍🏫 معلمان</button>
@@ -34,7 +33,6 @@
             <button onclick="switchTab('exams')" id="tab-exams" class="tab-btn bg-white text-slate-700 px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap border border-slate-200">📝 آزمون‌ها</button>
         </div>
 
-        <!-- کاربران -->
         <div id="section-users" class="space-y-6">
             <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
                 <h3 class="font-bold text-slate-800 mb-4">➕ افزودن کاربر جدید</h3>
@@ -60,7 +58,6 @@
             </div>
         </div>
 
-        <!-- معلمان -->
         <div id="section-teachers" class="space-y-6 hidden">
             <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
                 <h3 class="font-bold text-slate-800 mb-4">➕ افزودن معلم جدید</h3>
@@ -86,7 +83,6 @@
             </div>
         </div>
 
-        <!-- بانک سوالات (همه سوالات) -->
         <div id="section-questions" class="space-y-6 hidden">
             <div class="bg-purple-50 border border-purple-200 rounded-2xl p-6 shadow-sm">
                 <h3 class="font-bold text-purple-800 mb-2">⚡ تولید خودکار بانک سوالات</h3>
@@ -124,10 +120,9 @@
             </div>
         </div>
 
-        <!-- سوالات دست‌ساز -->
         <div id="section-custom" class="space-y-6 hidden">
             <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 shadow-sm">
-                <h3 class="font-bold text-emerald-800 mb-2">✍️ سوالات دست‌ساز شما (فقط این‌جا نمایش داده می‌شود)</h3>
+                <h3 class="font-bold text-emerald-800 mb-2">✍️ سوالات دست‌ساز شما</h3>
                 <p class="text-sm text-emerald-700">سوالاتی که خودتان طراحی کرده‌اید و می‌خواهید در آزمون‌های ویژه استفاده کنید.</p>
             </div>
             <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
@@ -143,7 +138,6 @@
             </div>
         </div>
 
-        <!-- تیزهوشان -->
         <div id="section-gifted" class="space-y-6 hidden">
             <div class="bg-gradient-to-r from-rose-50 to-purple-50 border border-purple-200 rounded-2xl p-6 shadow-sm">
                 <h3 class="font-bold text-purple-800 mb-2">🧠 سوالات تیزهوشان پایه ششم</h3>
@@ -156,7 +150,6 @@
             </div>
         </div>
 
-        <!-- آزمون‌ها -->
         <div id="section-exams" class="space-y-6 hidden">
             <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 overflow-x-auto">
                 <h3 class="font-bold text-slate-800 mb-4">لیست آزمون‌ها</h3>
@@ -170,7 +163,6 @@
         </div>
     </main>
 
-    <!-- مودال طراحی سوال تیزهوشان -->
     <div id="giftedModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
         <div class="bg-white rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-4 pb-3 border-b">
@@ -218,6 +210,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
     <script src="question-bank.js"></script>
+    <script src="curriculum.js"></script>
     <script src="question-generator.js"></script>
     <script>
         const admin = JSON.parse(localStorage.getItem("loggedUser") || "{}");
@@ -340,7 +333,7 @@
         async function generateHugeBank() {
             const btn = document.getElementById("genBtn");
             const result = document.getElementById("genResult");
-            if (!confirm("این کار حدود ۱۰۰۰۰ سوال تولید می‌کند. مطمئنید؟")) return;
+            if (!confirm("این کار هزاران سوال تولید می‌کند. مطمئنید؟")) return;
             btn.disabled = true;
             result.innerHTML = `<p class="text-purple-700 font-bold">⏳ در حال تولید...</p>`;
             try {
@@ -393,7 +386,7 @@
                 return;
             }
             if (!data || data.length === 0) {
-                container.innerHTML = `<p class="text-slate-500 text-center py-4">هنوز سوال دست‌سازی نساخته‌اید. از بخش «بانک سوالات» یا «تیزهوشان» استفاده کنید.</p>`;
+                container.innerHTML = `<p class="text-slate-500 text-center py-4">هنوز سوال دست‌سازی نساخته‌اید.</p>`;
                 return;
             }
             container.innerHTML = `<p class="text-xs text-slate-500 mb-2">${data.length} سوال دست‌ساز</p>` + data.map(q => renderQuestionCard(q, true)).join("");
@@ -435,9 +428,10 @@
                         <div class="flex items-center gap-2 mb-1 flex-wrap">
                             <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">پایه ${q.grade}</span>
                             <span class="text-xs font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded">${q.book_name || 'عمومی'}</span>
+                            ${q.chapter ? `<span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">${q.chapter}</span>` : ''}
+                            ${q.lesson ? `<span class="text-xs font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded">${q.lesson}</span>` : ''}
                             <span class="text-xs font-bold ${colorClass} px-2 py-0.5 rounded">${lvl}</span>
                             ${badge}
-                            ${q.gifted_category ? `<span class="text-xs font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded">${q.gifted_category}</span>` : ''}
                         </div>
                         <div class="text-slate-700 mb-1">${q.question}</div>
                         <div class="text-xs text-slate-500">پاسخ: گزینه ${q.answer}</div>
@@ -468,7 +462,6 @@
             `).join("");
         }
 
-        // ============ تیزهوشان ============
         function openGiftedQuestionForm() {
             document.getElementById("giftedModal").classList.remove("hidden");
             document.getElementById("giftedModal").classList.add("flex");
@@ -489,14 +482,13 @@
             const opt4 = document.getElementById("giftedOpt4").value.trim();
             const answer = document.getElementById("giftedAnswer").value;
 
-            if (!question || !opt1 || !opt2) {
-                return alert("سوال و حداقل دو گزینه را پر کنید.");
-            }
+            if (!question || !opt1 || !opt2) return alert("سوال و حداقل دو گزینه را پر کنید.");
 
             const { error } = await window.sbClient.from('questions').insert([{
                 grade: 6,
                 book_name: "تیزهوشان",
                 chapter: category,
+                lesson: "",
                 category: "تیزهوشان",
                 level: level,
                 difficulty: level,
