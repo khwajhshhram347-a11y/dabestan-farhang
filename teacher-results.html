@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>کارنامه‌ها و رتبه‌بندی | دبستان فرهنگ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #fff !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen">
+
+    <header class="bg-emerald-800 text-white p-4 shadow-md flex items-center justify-between no-print">
+        <div>
+            <h1 class="font-bold text-lg">🏆 کارنامه‌ها و رتبه‌بندی</h1>
+            <p class="text-xs text-emerald-200">دبستان فرهنگ</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="dashboard.html" class="bg-emerald-700 hover:bg-emerald-600 px-4 py-2 rounded-lg text-sm font-bold transition">← داشبورد</a>
+            <button onclick="logout()" class="bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg text-sm font-bold transition">خروج</button>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto p-6 space-y-6">
+
+        <!-- فیلترها -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 no-print">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">آزمون</label>
+                    <select id="examFilter" onchange="loadResults()" class="w-full px-3 py-2 border rounded-lg text-sm">
+                        <option value="">همه آزمون‌ها</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">جستجوی نام دانش‌آموز</label>
+                    <input type="text" id="searchBox" oninput="applyFilters()" placeholder="مثلاً علی" class="w-full px-3 py-2 border rounded-lg text-sm">
+                </div>
+                <div class="flex items-end">
+                    <button onclick="window.print()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-bold transition">
+                        🖨 چاپ جدول
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- خلاصه -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 no-print">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 text-center shadow-sm">
+                <p class="text-xs text-slate-500">تعداد نتایج</p>
+                <div class="text-2xl font-extrabold text-indigo-600" id="totalCount">۰</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 text-center shadow-sm">
+                <p class="text-xs text-slate-500">میانگین درصد</p>
+                <div class="text-2xl font-extrabold text-emerald-600" id="avgPercent">--٪</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 text-center shadow-sm">
+                <p class="text-xs text-slate-500">بالاترین درصد</p>
+                <div class="text-2xl font-extrabold text-amber-600" id="maxPercent">--٪</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 text-center shadow-sm">
+                <p class="text-xs text-slate-500">تعداد آزمون‌ها</p>
+                <div class="text-2xl font-extrabold text-purple-600" id="examCount">۰</div>
+            </div>
+        </div>
+
+        <!-- جدول نتایج -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+            <h2 class="font-bold text-slate-800 mb-4">جدول نتایج</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-right text-sm">
+                    <thead class="bg-slate-50 text-slate-600 border-b">
+                        <tr>
+                            <th class="p-3">رتبه</th>
+                            <th class="p-3">دانش‌آموز</th>
+                            <th class="p-3">آزمون</th>
+                            <th class="p-3">درست</th>
+                            <th class="p-3">غلط</th>
+                            <th class="p-3">سفید</th>
+                            <th class="p-3">درصد</th>
+                            <th class="p-3">تاریخ</th>
+                            <th class="p-3 no-print">عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsTable">
+                        <tr><td colspan="9" class="text-center text-slate-500 py-8">در حال بارگذاری...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- مودال کارنامه فردی -->
+    <div id="studentModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50 no-print">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4 pb-3 border-b">
+                <h3 class="font-bold text-slate-800 text-lg" id="modalStudentTitle">کارنامه دانش‌آموز</h3>
+                <button onclick="closeStudentModal()" class="text-slate-500 hover:text-rose-600 text-2xl">✕</button>
+            </div>
+            <div id="studentModalBody" class="space-y-3"></div>
+            <div class="mt-4 flex gap-2 no-print">
+                <button onclick="window.print()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-bold text-sm">🖨 چاپ</button>
+                <button onclick="closeStudentModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 py-2.5 rounded-xl font-bold text-sm">بستن</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="supabase-client.js"></script>
+    <script>
+        const user = JSON.parse(localStorage.getItem("loggedUser") || "{}");
+        if (!user || (user.role !== "teacher" && user.role !== "admin")) {
+            alert("ابتدا وارد شوید.");
+            window.location.href = "index.html";
+        }
+
+        let allResults = [];
+        let allExams = [];
+
+        function logout() {
+            localStorage.removeItem("loggedUser");
+            window.location.href = "index.html";
+        }
+
+        function calcPercent(r) {
+            const raw = (3 * (r.correct || 0)) - (1 * (r.wrong || 0));
+            const maxRaw = 3 * (r.total_q || 0);
+            if (maxRaw === 0) return 0;
+            return (raw / maxRaw) * 100;
+        }
+
+        async function loadExamFilter() {
+            if (!window.sbClient) return;
+            const { data } = await window.sbClient.from('exams').select('id, title').order('id', { ascending: false });
+            allExams = data || [];
+            const select = document.getElementById("examFilter");
+            select.innerHTML = `<option value="">همه آزمون‌ها</option>` +
+                allExams.map(e => `<option value="${e.id}">${e.title}</option>`).join("");
+        }
+
+        async function loadResults() {
+            const table = document.getElementById("resultsTable");
+            if (!window.sbClient) {
+                table.innerHTML = `<tr><td colspan="9" class="text-center text-rose-500 py-8">ارتباط با سرور برقرار نشد.</td></tr>`;
+                return;
+            }
+
+            table.innerHTML = `<tr><td colspan="9" class="text-center text-slate-500 py-8">⏳ در حال بارگذاری...</td></tr>`;
+
+            const examId = document.getElementById("examFilter").value;
+            let query = window.sbClient.from('results').select('*').order('finished_at', { ascending: false });
+            if (examId) query = query.eq('exam_id', Number(examId));
+
+            const { data, error } = await query;
+            if (error) {
+                table.innerHTML = `<tr><td colspan="9" class="text-center text-rose-500 py-8">خطا: ${error.message}</td></tr>`;
+                return;
+            }
+
+            allResults = data || [];
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const search = document.getElementById("searchBox").value.trim();
+            let filtered = allResults;
+            if (search) {
+                filtered = allResults.filter(r => (r.student_name || "").includes(search));
+            }
+
+            // رتبه‌بندی بر اساس درصد
+            const ranked = filtered
+                .map(r => ({ ...r, percent: calcPercent(r) }))
+                .sort((a, b) => b.percent - a.percent);
+
+            // خلاصه
+            document.getElementById("totalCount").textContent = ranked.length;
+            if (ranked.length > 0) {
+                const percents = ranked.map(r => r.percent);
+                const avg = percents.reduce((a, b) => a + b, 0) / percents.length;
+                document.getElementById("avgPercent").textContent = avg.toFixed(1) + "٪";
+                document.getElementById("maxPercent").textContent = Math.max(...percents).toFixed(1) + "٪";
+                const examTitles = [...new Set(ranked.map(r => r.exam_title || "-"))];
+                document.getElementById("examCount").textContent = examTitles.length;
+            } else {
+                document.getElementById("avgPercent").textContent = "--٪";
+                document.getElementById("maxPercent").textContent = "--٪";
+                document.getElementById("examCount").textContent = "۰";
+            }
+
+            const table = document.getElementById("resultsTable");
+            if (ranked.length === 0) {
+                table.innerHTML = `<tr><td colspan="9" class="text-center text-slate-500 py-8">هیچ نتیجه‌ای یافت نشد.</td></tr>`;
+                return;
+            }
+
+            table.innerHTML = ranked.map((r, idx) => {
+                const rank = idx + 1;
+                const rankBadge = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : rank;
+                const date = new Date(r.finished_at).toLocaleDateString("fa-IR");
+                const percentColor = r.percent >= 65 ? "text-emerald-600" : r.percent >= 45 ? "text-amber-600" : "text-rose-600";
+                return `
+                    <tr class="border-b hover:bg-slate-50">
+                        <td class="p-3 font-bold text-slate-700">${rankBadge}</td>
+                        <td class="p-3 font-bold text-slate-800">${r.student_name || "-"}</td>
+                        <td class="p-3 text-xs text-slate-600">${r.exam_title || "-"}</td>
+                        <td class="p-3 text-emerald-700 font-bold">${r.correct ?? 0}</td>
+                        <td class="p-3 text-rose-700 font-bold">${r.wrong ?? 0}</td>
+                        <td class="p-3 text-slate-500">${r.blank ?? 0}</td>
+                        <td class="p-3 font-extrabold ${percentColor}">${r.percent.toFixed(1)}٪</td>
+                        <td class="p-3 text-xs text-slate-500">${date}</td>
+                        <td class="p-3 no-print">
+                            <button onclick="showStudentReport(${r.id})" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">📄 کارنامه</button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function showStudentReport(resultId) {
+            const r = allResults.find(x => x.id === resultId);
+            if (!r) return;
+            const percent = calcPercent(r);
+            document.getElementById("modalStudentTitle").textContent = `کارنامه ${r.student_name || ""}`;
+            document.getElementById("studentModalBody").innerHTML = `
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
+                    <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200">
+                        <div class="text-xs text-slate-500">درست</div>
+                        <div class="text-2xl font-extrabold text-emerald-700">${r.correct ?? 0}</div>
+                    </div>
+                    <div class="bg-rose-50 p-3 rounded-xl border border-rose-200">
+                        <div class="text-xs text-slate-500">غلط</div>
+                        <div class="text-2xl font-extrabold text-rose-700">${r.wrong ?? 0}</div>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <div class="text-xs text-slate-500">سفید</div>
+                        <div class="text-2xl font-extrabold text-slate-600">${r.blank ?? 0}</div>
+                    </div>
+                    <div class="bg-indigo-50 p-3 rounded-xl border border-indigo-200">
+                        <div class="text-xs text-slate-500">درصد</div>
+                        <div class="text-2xl font-extrabold text-indigo-700">${percent.toFixed(1)}٪</div>
+                    </div>
+                </div>
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-sm text-slate-700 leading-8">
+                    <div><b>آزمون:</b> ${r.exam_title || "-"}</div>
+                    <div><b>تعداد کل سوالات:</b> ${r.total_q ?? 0}</div>
+                    <div><b>تاریخ:</b> ${new Date(r.finished_at).toLocaleString("fa-IR")}</div>
+                </div>
+                <div class="bg-amber-50 p-4 rounded-xl border border-amber-200 text-xs text-amber-800">
+                    💡 کلید سوالات و پاسخ‌های تفصیلی در صفحه کارنامه دانش‌آموز قابل مشاهده است.
+                </div>
+            `;
+            document.getElementById("studentModal").classList.remove("hidden");
+            document.getElementById("studentModal").classList.add("flex");
+        }
+
+        function closeStudentModal() {
+            document.getElementById("studentModal").classList.add("hidden");
+            document.getElementById("studentModal").classList.remove("flex");
+        }
+
+        // راه‌اندازی
+        (async () => {
+            await loadExamFilter();
+            // اگر از صفحه آزمون‌ها آمده‌ایم، فیلتر را تنظیم کن
+            const urlParams = new URLSearchParams(window.location.search);
+            const examId = urlParams.get("exam_id");
+            if (examId) {
+                document.getElementById("examFilter").value = examId;
+            }
+            await loadResults();
+        })();
+    </script>
+</body>
+</html>

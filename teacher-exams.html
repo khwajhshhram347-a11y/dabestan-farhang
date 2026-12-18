@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>آزمون‌های من | دبستان فرهنگ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style> body { font-family: 'Vazirmatn', sans-serif; } </style>
+</head>
+<body class="bg-slate-100 min-h-screen">
+
+    <header class="bg-emerald-800 text-white p-4 shadow-md flex items-center justify-between">
+        <div>
+            <h1 class="font-bold text-lg">📋 آزمون‌های من</h1>
+            <p class="text-xs text-emerald-200">دبستان فرهنگ</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="dashboard.html" class="bg-emerald-700 hover:bg-emerald-600 px-4 py-2 rounded-lg text-sm font-bold transition">← داشبورد</a>
+            <button onclick="logout()" class="bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg text-sm font-bold transition">خروج</button>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto p-6">
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                <h2 class="font-bold text-slate-800">لیست آزمون‌های ساخته‌شده</h2>
+                <a href="create-exam.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition">➕ آزمون جدید</a>
+            </div>
+            <div id="examsContainer" class="space-y-3">
+                <p class="text-center text-slate-500 py-8">در حال بارگذاری...</p>
+            </div>
+        </div>
+    </main>
+
+    <script src="supabase-client.js"></script>
+    <script>
+        const user = JSON.parse(localStorage.getItem("loggedUser") || "{}");
+        if (!user || (user.role !== "teacher" && user.role !== "admin")) {
+            alert("ابتدا وارد شوید.");
+            window.location.href = "index.html";
+        }
+
+        function logout() {
+            localStorage.removeItem("loggedUser");
+            window.location.href = "index.html";
+        }
+
+        async function loadExams() {
+            const container = document.getElementById("examsContainer");
+            if (!window.sbClient) {
+                container.innerHTML = `<p class="text-center text-rose-500 py-6">ارتباط با سرور برقرار نشد.</p>`;
+                return;
+            }
+
+            const { data, error } = await window.sbClient
+                .from('exams')
+                .select('*')
+                .order('id', { ascending: false });
+
+            if (error) {
+                container.innerHTML = `<p class="text-center text-rose-500 py-6">خطا: ${error.message}</p>`;
+                return;
+            }
+
+            if (!data || data.length === 0) {
+                container.innerHTML = `<p class="text-center text-slate-500 py-8">هنوز آزمونی نساخته‌اید. از دکمه «آزمون جدید» شروع کنید.</p>`;
+                return;
+            }
+
+            container.innerHTML = data.map(e => {
+                const qCount = Array.isArray(e.questions) ? e.questions.length : (typeof e.questions === "string" ? JSON.parse(e.questions).length : 0);
+                return `
+                    <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 hover:bg-slate-100 transition">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 flex-wrap mb-1">
+                                    <h3 class="font-bold text-slate-800">${e.title || "بدون عنوان"}</h3>
+                                    ${e.is_comprehensive ? `<span class="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded font-bold">جامع</span>` : ''}
+                                    ${e.exam_type === 'gifted' ? `<span class="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded font-bold">تیزهوشان</span>` : ''}
+                                    ${e.exam_type === 'custom' ? `<span class="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded font-bold">دست‌ساز</span>` : ''}
+                                </div>
+                                <div class="text-xs text-slate-500 flex flex-wrap gap-3 mt-1">
+                                    <span>📚 پایه ${e.grade || "-"}</span>
+                                    <span>📝 ${qCount} سوال</span>
+                                    <span>⏱ ${e.duration_minutes || 30} دقیقه</span>
+                                    ${e.book_name ? `<span>📖 ${e.book_name}</span>` : ''}
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <div class="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-center">
+                                    <div class="text-[10px] text-amber-700 font-bold">پین‌کد</div>
+                                    <div class="font-mono font-bold text-amber-600 text-lg tracking-widest">${e.pin || "----"}</div>
+                                </div>
+                                <a href="teacher-results.html?exam_id=${e.id}" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg text-xs font-bold transition">
+                                    🏆 نتایج
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        loadExams();
+    </script>
+</body>
+</html>
