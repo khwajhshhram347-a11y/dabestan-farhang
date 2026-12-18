@@ -15,11 +15,14 @@ async function addQuestion(q) {
     grade: Number(q.grade),
     book_name: q.book_name || 'عمومی',
     chapter: q.chapter || '',
+    lesson: q.lesson || '',
+    page_number: q.page_number || null,
     category: q.category || 'عمومی',
     level: q.level || 'متوسط',
     question: q.question,
     choices: q.choices,
     answer: q.answer,
+    explanation: q.explanation || '',
     difficulty: q.level || 'متوسط',
     fraction_data: q.fraction_data || null,
     source: q.source || 'bank',
@@ -38,33 +41,19 @@ async function getQuestionsByGrade(grade) {
   return data || [];
 }
 
-function buildSampleBank() {
-  // (این تابع رو همون‌طور که بود نگه دار — نیازی به تغییرش نیست)
-  // ... در ادامه کامل گذاشتم
-  return [];
+async function getQuestionsByBookChapter(grade, book, chapter, lesson) {
+  if (!window.sbClient) return [];
+  let query = window.sbClient.from('questions').select('*').eq('grade', Number(grade));
+  if (book) query = query.eq('book_name', book);
+  if (chapter) query = query.eq('chapter', chapter);
+  if (lesson) query = query.eq('lesson', lesson);
+  const { data, error } = await query;
+  if (error) return [];
+  return data || [];
 }
 
-async function seedFullQuestionBank() {
-  if (!window.sbClient) {
-    alert("ارتباط با Supabase برقرار نیست.");
-    return { success: false, count: 0 };
-  }
-  const { data: existing } = await window.sbClient.from('questions').select('id').limit(1);
-  if (existing && existing.length > 0) {
-    return { success: true, count: 0, message: "بانک سوالات از قبل پر است." };
-  }
-  const bank = buildSampleBank();
-  let inserted = 0, failed = 0;
-  for (const q of bank) {
-    const ok = await addQuestion(q);
-    if (ok) inserted++;
-    else failed++;
-  }
-  return { success: true, count: inserted, failed };
-}
-
-window.seedFullQuestionBank = seedFullQuestionBank;
 window.getQuestionBank = getQuestionBank;
 window.addQuestion = addQuestion;
 window.getQuestionsByGrade = getQuestionsByGrade;
+window.getQuestionsByBookChapter = getQuestionsByBookChapter;
 window.LEVELS = LEVELS;

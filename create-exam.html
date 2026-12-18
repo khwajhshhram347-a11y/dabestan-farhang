@@ -9,17 +9,19 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         body { font-family: 'Vazirmatn', sans-serif; }
+        .frac { display: inline-block; text-align: center; vertical-align: middle; margin: 0 2px; }
+        .frac .num { display: block; border-bottom: 1px solid currentColor; padding: 0 4px; }
+        .frac .den { display: block; padding: 0 4px; }
     </style>
 </head>
 <body class="bg-slate-50 min-h-screen p-6">
-    <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-xl p-8">
+    <div class="max-w-6xl mx-auto bg-white rounded-2xl shadow-xl p-8">
         <div class="flex justify-between items-center mb-6 pb-4 border-b border-slate-100">
             <h1 class="text-2xl font-bold text-slate-800">📝 ایجاد آزمون جدید</h1>
             <a href="dashboard.html" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">← بازگشت</a>
         </div>
 
         <form id="createExamForm" class="space-y-6">
-            <!-- عنوان و پایه -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-2">عنوان آزمون</label>
@@ -34,7 +36,6 @@
                 </div>
             </div>
 
-            <!-- نوع آزمون -->
             <div>
                 <label class="block text-sm font-medium text-slate-700 mb-2">نوع آزمون</label>
                 <div class="flex gap-3 flex-wrap">
@@ -57,20 +58,39 @@
                 </div>
             </div>
 
-            <!-- انتخاب کتاب -->
-            <div id="bookSection">
-                <label class="block text-sm font-medium text-slate-700 mb-2">انتخاب کتاب</label>
-                <select id="examBook" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
-                    <option value="ریاضی">ریاضی</option>
-                    <option value="علوم">علوم</option>
-                    <option value="فارسی">فارسی</option>
-                    <option value="اجتماعی">اجتماعی</option>
-                    <option value="قرآن">قرآن</option>
-                    <option value="هدیه‌های آسمان">هدیه‌های آسمان</option>
-                </select>
+            <div id="bookSection" class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">کتاب</label>
+                        <select id="filterBook" onchange="onBookChange()" class="w-full px-3 py-2 border rounded-lg text-sm">
+                            <option value="">همه کتاب‌ها</option>
+                            <option value="ریاضی">ریاضی</option>
+                            <option value="علوم">علوم</option>
+                            <option value="فارسی">فارسی</option>
+                            <option value="اجتماعی">اجتماعی</option>
+                            <option value="قرآن">قرآن</option>
+                            <option value="هدیه‌های آسمان">هدیه‌های آسمان</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">فصل</label>
+                        <select id="filterChapter" onchange="onChapterChange()" class="w-full px-3 py-2 border rounded-lg text-sm">
+                            <option value="">همه فصل‌ها</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">درس</label>
+                        <select id="filterLesson" onchange="onLessonChange()" class="w-full px-3 py-2 border rounded-lg text-sm">
+                            <option value="">همه درس‌ها</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-3 flex gap-2">
+                    <input type="text" id="searchQuestion" oninput="applySearch()" placeholder="🔍 جستجو در متن سوالات..." class="flex-1 px-3 py-2 border rounded-lg text-sm">
+                    <button type="button" onclick="loadQuestions()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition">🔄 بارگذاری</button>
+                </div>
             </div>
 
-            <!-- زمان‌بندی -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-2">زمان کل آزمون (دقیقه)</label>
@@ -82,19 +102,24 @@
                 </div>
             </div>
 
-            <!-- سوالات -->
             <div class="border-t pt-4">
                 <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
-                    <label class="block text-sm font-medium text-slate-700">انتخاب سوالات + تعیین زمان</label>
+                    <label class="block text-sm font-medium text-slate-700">سوالات موجود (تیک بزن)</label>
                     <div class="flex gap-2">
-                        <button type="button" onclick="loadQuestions()" class="text-xs bg-slate-200 hover:bg-slate-300 px-3 py-1 rounded-lg">🔄 بارگذاری سوالات</button>
-                        <button type="button" onclick="openQuickAddModal()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 rounded-lg">✍️ طراحی سوال در لحظه</button>
+                        <button type="button" onclick="openQuickAddModal()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-bold">✍️ طراحی سوال جدید</button>
+                        <button type="button" onclick="clearSelection()" class="text-xs bg-rose-100 hover:bg-rose-200 text-rose-700 px-3 py-1.5 rounded-lg font-bold">🗑 پاک کردن سبد</button>
                     </div>
                 </div>
-                <div id="questionsPickList" class="border border-slate-200 rounded-xl p-3 max-h-96 overflow-y-auto space-y-2 bg-slate-50">
-                    <p class="text-center text-slate-500 text-sm py-4">ابتدا روی «بارگذاری سوالات» کلیک کنید.</p>
+                <div id="questionsPickList" class="border border-slate-200 rounded-xl p-3 max-h-[500px] overflow-y-auto space-y-2 bg-slate-50">
+                    <p class="text-center text-slate-500 text-sm py-4">ابتدا فیلترها را انتخاب کنید و «بارگذاری» را بزنید.</p>
                 </div>
-                <p class="text-xs text-slate-500 mt-2">تعداد انتخاب‌شده: <span id="selectedCount" class="font-bold text-indigo-600">۰</span></p>
+                <div class="mt-3 bg-indigo-50 border border-indigo-200 rounded-xl p-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm font-bold text-indigo-800">🛒 سبد انتخاب:</span>
+                        <span class="font-extrabold text-indigo-600" id="selectedCount">۰</span>
+                    </div>
+                    <p class="text-xs text-indigo-600 mt-1">سوالاتی که تیک می‌زنید در سبد می‌مانند، حتی اگر فیلتر را عوض کنید.</p>
+                </div>
             </div>
 
             <button type="submit" id="submitBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-3 rounded-lg transition shadow-lg shadow-indigo-100">
@@ -103,7 +128,6 @@
         </form>
     </div>
 
-    <!-- مودال طراحی سوال در لحظه -->
     <div id="quickAddModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
         <div class="bg-white rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-4 pb-3 border-b">
@@ -111,14 +135,38 @@
                 <button onclick="closeQuickAddModal()" class="text-slate-500 hover:text-rose-600 text-2xl">✕</button>
             </div>
             <div class="space-y-3">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <select id="quickGrade" class="px-4 py-2 border rounded-lg text-sm">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <select id="quickGrade" class="px-3 py-2 border rounded-lg text-sm">
                         <option value="1">پایه اول</option><option value="2">پایه دوم</option><option value="3">پایه سوم</option>
                         <option value="4">پایه چهارم</option><option value="5">پایه پنجم</option><option value="6" selected>پایه ششم</option>
                     </select>
-                    <input type="text" id="quickBook" placeholder="نام کتاب" class="px-4 py-2 border rounded-lg text-sm" value="عمومی">
+                    <input type="text" id="quickBook" placeholder="نام کتاب" class="px-3 py-2 border rounded-lg text-sm" value="عمومی">
+                    <select id="quickLevel" class="px-3 py-2 border rounded-lg text-sm">
+                        <option value="ساده">ساده</option><option value="متوسط" selected>متوسط</option>
+                        <option value="سخت">سخت</option><option value="خیلی سخت">خیلی سخت</option><option value="المپیادی">المپیادی</option>
+                    </select>
                 </div>
-                <textarea id="quickQuestionText" placeholder="متن سوال..." class="w-full px-4 py-2 border rounded-lg text-sm" rows="2"></textarea>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <input type="text" id="quickChapter" placeholder="فصل (مثلاً فصل ۱)" class="px-3 py-2 border rounded-lg text-sm">
+                    <input type="text" id="quickLesson" placeholder="درس (مثلاً درس اول)" class="px-3 py-2 border rounded-lg text-sm">
+                </div>
+
+                <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                    <div class="text-xs text-slate-500 mb-1">درج نماد در سوال:</div>
+                    <div class="flex flex-wrap gap-1">
+                        <button type="button" onclick="insertSymbol('quickQuestionText', '÷')" class="px-2 py-1 bg-white border rounded text-sm hover:bg-indigo-50">÷</button>
+                        <button type="button" onclick="insertSymbol('quickQuestionText', '×')" class="px-2 py-1 bg-white border rounded text-sm hover:bg-indigo-50">×</button>
+                        <button type="button" onclick="insertSymbol('quickQuestionText', '=')" class="px-2 py-1 bg-white border rounded text-sm hover:bg-indigo-50">=</button>
+                        <button type="button" onclick="insertSymbol('quickQuestionText', '+')" class="px-2 py-1 bg-white border rounded text-sm hover:bg-indigo-50">+</button>
+                        <button type="button" onclick="insertSymbol('quickQuestionText', '−')" class="px-2 py-1 bg-white border rounded text-sm hover:bg-indigo-50">−</button>
+                        <button type="button" onclick="insertSymbol('quickQuestionText', '٪')" class="px-2 py-1 bg-white border rounded text-sm hover:bg-indigo-50">٪</button>
+                        <button type="button" onclick="insertSymbol('quickQuestionText', '√')" class="px-2 py-1 bg-white border rounded text-sm hover:bg-indigo-50">√</button>
+                        <button type="button" onclick="insertSymbol('quickQuestionText', 'π')" class="px-2 py-1 bg-white border rounded text-sm hover:bg-indigo-50">π</button>
+                        <button type="button" onclick="insertFraction('quickQuestionText')" class="px-2 py-1 bg-amber-100 border border-amber-300 rounded text-xs hover:bg-amber-200 font-bold">a/b کسر</button>
+                    </div>
+                </div>
+
+                <textarea id="quickQuestionText" placeholder="متن سوال..." class="w-full px-4 py-2 border rounded-lg text-sm" rows="3"></textarea>
                 <div class="grid grid-cols-2 gap-3">
                     <input type="text" id="quickOpt1" placeholder="گزینه ۱" class="px-4 py-2 border rounded-lg text-sm">
                     <input type="text" id="quickOpt2" placeholder="گزینه ۲" class="px-4 py-2 border rounded-lg text-sm">
@@ -130,13 +178,10 @@
                         <option value="A">گزینه ۱ صحیح</option><option value="B">گزینه ۲ صحیح</option>
                         <option value="C">گزینه ۳ صحیح</option><option value="D">گزینه ۴ صحیح</option>
                     </select>
-                    <select id="quickLevel" class="px-4 py-2 border rounded-lg text-sm">
-                        <option value="ساده">ساده</option><option value="متوسط" selected>متوسط</option>
-                        <option value="سخت">سخت</option><option value="خیلی سخت">خیلی سخت</option><option value="المپیادی">المپیادی</option>
-                    </select>
+                    <input type="text" id="quickExplanation" placeholder="توضیح پاسخ (اختیاری)" class="px-4 py-2 border rounded-lg text-sm">
                 </div>
                 <div class="flex gap-2">
-                    <button onclick="saveQuickQuestion()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg font-bold text-sm">💾 ذخیره و افزودن به آزمون</button>
+                    <button onclick="saveQuickQuestion()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg font-bold text-sm">💾 ذخیره و افزودن به سبد</button>
                     <button onclick="closeQuickAddModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 py-2.5 rounded-lg font-bold text-sm">انصراف</button>
                 </div>
             </div>
@@ -146,92 +191,182 @@
     <script src="supabase-client.js"></script>
     <script>
         let selectedQuestions = {};
+        let allLoadedQuestions = [];
+
+        const CHAPTERS = {
+            "ریاضی": ["فصل ۱ - عدد و الگو", "فصل ۲ - کسر", "فصل ۳ - نسبت و درصد", "فصل ۴ - هندسه", "فصل ۵ - اندازه‌گیری", "فصل ۶ - آمار و احتمال", "فصل ۷ - معادله"],
+            "علوم": ["فصل ۱ - ماده", "فصل ۲ - انرژی", "فصل ۳ - زمین", "فصل ۴ - بدن", "فصل ۵ - حیوانات", "فصل ۶ - گیاهان"],
+            "فارسی": ["فصل ۱ - ستایش", "فصل ۲ - درس‌های اول تا پنجم", "فصل ۳ - درس‌های ششم تا دهم", "فصل ۴ - درس‌های یازدهم تا پانزدهم"],
+            "اجتماعی": ["فصل ۱ - جغرافیا", "فصل ۲ - تاریخ", "فصل ۳ - مدنی"],
+            "قرآن": ["فصل ۱ - روخوانی", "فصل ۲ - معنی"],
+            "هدیه‌های آسمان": ["فصل ۱ - داستان‌ها", "فصل ۲ - احکام"]
+        };
+
+        const LESSONS = {
+            "فصل ۱ - عدد و الگو": ["درس ۱ - عددنویسی", "درس ۲ - الگوها", "درس ۳ - بخش‌پذیری"],
+            "فصل ۲ - کسر": ["درس ۱ - جمع کسرها", "درس ۲ - تفریق کسرها", "درس ۳ - ضرب کسرها"],
+            "فصل ۳ - نسبت و درصد": ["درس ۱ - نسبت", "درس ۲ - درصد", "درس ۳ - مسائل درصد"],
+            "فصل ۴ - هندسه": ["درس ۱ - محیط", "درس ۲ - مساحت", "درس ۳ - حجم"],
+            "فصل ۵ - اندازه‌گیری": ["درس ۱ - طول", "درس ۲ - جرم", "درس ۳ - زمان"],
+            "فصل ۶ - آمار و احتمال": ["درس ۱ - نمودار", "درس ۲ - احتمال"],
+            "فصل ۷ - معادله": ["درس ۱ - معادله ساده", "درس ۲ - حل مسئله"]
+        };
 
         function toggleExamType() {
             const type = document.querySelector('input[name="examType"]:checked').value;
-            document.getElementById("bookSection").style.display = (type === "single_book") ? "block" : "none";
+            document.getElementById("bookSection").style.display = (type === "single_book" || type === "comprehensive") ? "block" : "none";
         }
+
+        function onBookChange() {
+            const book = document.getElementById("filterBook").value;
+            const chapterSelect = document.getElementById("filterChapter");
+            const lessonSelect = document.getElementById("filterLesson");
+            chapterSelect.innerHTML = `<option value="">همه فصل‌ها</option>`;
+            lessonSelect.innerHTML = `<option value="">همه درس‌ها</option>`;
+            if (book && CHAPTERS[book]) {
+                CHAPTERS[book].forEach(ch => {
+                    const opt = document.createElement("option");
+                    opt.value = ch; opt.textContent = ch;
+                    chapterSelect.appendChild(opt);
+                });
+            }
+        }
+
+        function onChapterChange() {
+            const chapter = document.getElementById("filterChapter").value;
+            const lessonSelect = document.getElementById("filterLesson");
+            lessonSelect.innerHTML = `<option value="">همه درس‌ها</option>`;
+            if (chapter && LESSONS[chapter]) {
+                LESSONS[chapter].forEach(ls => {
+                    const opt = document.createElement("option");
+                    opt.value = ls; opt.textContent = ls;
+                    lessonSelect.appendChild(opt);
+                });
+            }
+        }
+
+        function onLessonChange() {}
 
         async function loadQuestions() {
             const grade = Number(document.getElementById("examGrade").value);
             const type = document.querySelector('input[name="examType"]:checked').value;
-            const book = document.getElementById("examBook").value;
-            const defaultTime = Number(document.getElementById("defaultQuestionTime").value) || 60;
-
+            const book = document.getElementById("filterBook").value;
+            const chapter = document.getElementById("filterChapter").value;
+            const lesson = document.getElementById("filterLesson").value;
             const container = document.getElementById("questionsPickList");
             container.innerHTML = `<p class="text-center text-amber-400 text-sm py-4">⏳ در حال بارگذاری...</p>`;
 
+            if (!window.sbClient) {
+                container.innerHTML = `<p class="text-rose-500 text-center py-6 font-bold">ارتباط با سرور برقرار نشد.</p>`;
+                return;
+            }
+
             try {
                 let query = window.sbClient.from('questions').select('*').eq('grade', grade);
-                
-                if (type === "gifted") {
-                    query = query.eq('is_gifted', true);
-                } else if (type === "custom") {
-                    query = query.eq('source', 'custom');
-                } else if (type === "single_book") {
-                    query = query.eq('book_name', book);
-                }
+                if (type === "gifted") query = query.eq('is_gifted', true);
+                else if (type === "custom") query = query.eq('source', 'custom');
+                if (book && type !== "gifted" && type !== "custom") query = query.eq('book_name', book);
+                if (chapter) query = query.eq('chapter', chapter);
+                if (lesson) query = query.eq('lesson', lesson);
 
                 const { data, error } = await query;
                 if (error) throw new Error(error.message);
+                allLoadedQuestions = data || [];
 
-                if (!data || data.length === 0) {
-                    let msg = `سوالی برای این فیلتر یافت نشد.`;
-                    if (type === "gifted") msg = "هنوز سوال تیزهوشانی طراحی نکرده‌اید. از پنل مدیر بخش «تیزهوشان» استفاده کنید.";
-                    if (type === "custom") msg = "هنوز سوال دست‌سازی نساخته‌اید.";
-                    container.innerHTML = `<p class="text-rose-500 text-center py-6 font-bold">${msg}</p>`;
+                if (allLoadedQuestions.length === 0) {
+                    container.innerHTML = `<p class="text-rose-500 text-center py-6 font-bold">سوالی با این فیلترها یافت نشد.</p>`;
                     return;
                 }
-
-                container.innerHTML = data.map(q => `
-                    <div class="flex items-start gap-3 p-2 bg-white rounded-lg border border-slate-200" id="pick_${q.id}">
-                        <input type="checkbox" id="chk_${q.id}" 
-                               onchange="toggleQuestionPick(${q.id}, ${defaultTime})"
-                               class="mt-1 flex-shrink-0">
-                        <div class="flex-1 text-sm">
-                            <div class="text-slate-700 leading-7">${renderFractions(q.question)}</div>
-                            <div class="text-xs text-slate-500 mt-1">
-                                کتاب: ${q.book_name} | سطح: ${q.level} 
-                                ${q.is_gifted ? '| 🧠 تیزهوشان' : ''}
-                                ${q.source === 'custom' ? '| ✍️ دست‌ساز' : ''}
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-1">
-                            <input type="number" id="time_${q.id}" min="5" max="300" value="${defaultTime}"
-                                   onchange="updateQuestionTime(${q.id}, this.value)" disabled
-                                   class="w-20 px-2 py-1 border rounded-lg text-sm text-center disabled:opacity-50">
-                            <span class="text-xs text-slate-500">ثانیه</span>
-                        </div>
-                    </div>
-                `).join("");
-
+                renderQuestionList(allLoadedQuestions);
                 updateSelectedCount();
             } catch (err) {
                 container.innerHTML = `<p class="text-rose-600 text-center py-4 font-bold">خطا: ${err.message}</p>`;
             }
         }
 
+        function applySearch() {
+            const search = document.getElementById("searchQuestion").value.trim().toLowerCase();
+            let filtered = allLoadedQuestions;
+            if (search) {
+                filtered = allLoadedQuestions.filter(q =>
+                    (q.question || "").toLowerCase().includes(search) ||
+                    (q.book_name || "").toLowerCase().includes(search) ||
+                    (q.chapter || "").toLowerCase().includes(search) ||
+                    (q.lesson || "").toLowerCase().includes(search)
+                );
+            }
+            renderQuestionList(filtered);
+        }
+
+        function renderQuestionList(questions) {
+            const container = document.getElementById("questionsPickList");
+            const defaultTime = Number(document.getElementById("defaultQuestionTime").value) || 60;
+            if (!questions || questions.length === 0) {
+                container.innerHTML = `<p class="text-slate-500 text-center py-4">سوالی یافت نشد.</p>`;
+                return;
+            }
+            container.innerHTML = questions.map(q => {
+                const isSelected = !!selectedQuestions[q.id];
+                const time = isSelected ? selectedQuestions[q.id].time : defaultTime;
+                return `
+                    <div class="flex items-start gap-3 p-3 bg-white rounded-lg border ${isSelected ? 'border-indigo-400 bg-indigo-50' : 'border-slate-200'}" id="pick_${q.id}">
+                        <input type="checkbox" id="chk_${q.id}" ${isSelected ? 'checked' : ''}
+                               onchange="toggleQuestionPick(${q.id}, ${defaultTime})"
+                               class="mt-1 flex-shrink-0">
+                        <div class="flex-1 text-sm">
+                            <div class="text-slate-700 leading-7">${renderFractions(q.question)}</div>
+                            <div class="text-xs text-slate-500 mt-1 flex flex-wrap gap-2">
+                                ${q.book_name ? `<span>📖 ${q.book_name}</span>` : ''}
+                                ${q.chapter ? `<span>📂 ${q.chapter}</span>` : ''}
+                                ${q.lesson ? `<span>📝 ${q.lesson}</span>` : ''}
+                                <span>🎯 ${q.level || 'متوسط'}</span>
+                                ${q.is_gifted ? '<span class="text-purple-600 font-bold">🧠 تیزهوشان</span>' : ''}
+                                ${q.source === 'custom' ? '<span class="text-emerald-600 font-bold">✍️ دست‌ساز</span>' : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="time_${q.id}" min="5" max="300" value="${time}"
+                                   onchange="updateQuestionTime(${q.id}, this.value)"
+                                   class="w-20 px-2 py-1 border rounded-lg text-sm text-center">
+                            <span class="text-xs text-slate-500">ثانیه</span>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
         function toggleQuestionPick(qId, defaultTime) {
             const chk = document.getElementById("chk_" + qId);
             const timeInput = document.getElementById("time_" + qId);
             if (chk.checked) {
-                timeInput.disabled = false;
                 selectedQuestions[qId] = { time: Number(timeInput.value) || defaultTime };
             } else {
-                timeInput.disabled = true;
                 delete selectedQuestions[qId];
             }
             updateSelectedCount();
+            const container = document.getElementById("pick_" + qId);
+            if (container) {
+                container.classList.toggle("bg-indigo-50", chk.checked);
+                container.classList.toggle("border-indigo-400", chk.checked);
+                container.classList.toggle("bg-white", !chk.checked);
+                container.classList.toggle("border-slate-200", !chk.checked);
+            }
         }
 
         function updateQuestionTime(qId, val) {
-            if (selectedQuestions[qId]) {
-                selectedQuestions[qId].time = Number(val) || 60;
-            }
+            if (selectedQuestions[qId]) selectedQuestions[qId].time = Number(val) || 60;
         }
 
         function updateSelectedCount() {
             document.getElementById("selectedCount").textContent = Object.keys(selectedQuestions).length;
+        }
+
+        function clearSelection() {
+            if (Object.keys(selectedQuestions).length === 0) return;
+            if (!confirm("همه‌ی سوالات سبد پاک شوند؟")) return;
+            selectedQuestions = {};
+            updateSelectedCount();
+            if (allLoadedQuestions.length > 0) renderQuestionList(allLoadedQuestions);
         }
 
         function renderFractions(text) {
@@ -239,7 +374,29 @@
             return String(text).replace(/\[(\d+)\/(\d+)\]/g, '<span class="frac"><span class="num">$1</span><span class="den">$2</span></span>');
         }
 
-        // ============ طراحی سوال در لحظه ============
+        function insertSymbol(fieldId, symbol) {
+            const field = document.getElementById(fieldId);
+            if (!field) return;
+            const start = field.selectionStart;
+            const end = field.selectionEnd;
+            const val = field.value;
+            field.value = val.slice(0, start) + symbol + val.slice(end);
+            field.focus();
+            field.selectionStart = field.selectionEnd = start + symbol.length;
+        }
+
+        function insertFraction(fieldId) {
+            const field = document.getElementById(fieldId);
+            if (!field) return;
+            const start = field.selectionStart;
+            const end = field.selectionEnd;
+            const val = field.value;
+            const frac = "[1/2]";
+            field.value = val.slice(0, start) + frac + val.slice(end);
+            field.focus();
+            field.selectionStart = field.selectionEnd = start + frac.length;
+        }
+
         function openQuickAddModal() {
             document.getElementById("quickAddModal").classList.remove("hidden");
             document.getElementById("quickAddModal").classList.add("flex");
@@ -253,6 +410,8 @@
         async function saveQuickQuestion() {
             const grade = Number(document.getElementById("quickGrade").value);
             const book_name = document.getElementById("quickBook").value.trim() || "عمومی";
+            const chapter = document.getElementById("quickChapter").value.trim();
+            const lesson = document.getElementById("quickLesson").value.trim();
             const question = document.getElementById("quickQuestionText").value.trim();
             const opt1 = document.getElementById("quickOpt1").value.trim();
             const opt2 = document.getElementById("quickOpt2").value.trim();
@@ -260,34 +419,36 @@
             const opt4 = document.getElementById("quickOpt4").value.trim();
             const answer = document.getElementById("quickAnswer").value;
             const level = document.getElementById("quickLevel").value;
+            const explanation = document.getElementById("quickExplanation").value.trim();
 
             if (!question || !opt1 || !opt2) return alert("سوال و حداقل دو گزینه را پر کنید.");
 
             const { data, error } = await window.sbClient.from('questions').insert([{
-                grade, book_name, chapter: "", category: book_name,
+                grade, book_name, chapter, lesson, category: book_name,
                 level, difficulty: level,
                 question,
                 choices: [opt1, opt2, opt3, opt4],
                 answer,
+                explanation,
                 source: "custom",
                 is_gifted: false
             }]).select();
 
             if (error) return alert("خطا: " + error.message);
 
-            alert("✅ سوال ساخته و ذخیره شد. حالا می‌توانید آن را انتخاب کنید.");
+            alert("✅ سوال ساخته شد و به سبد اضافه شد.");
+            if (data && data[0]) selectedQuestions[data[0].id] = { time: 60 };
+            updateSelectedCount();
             closeQuickAddModal();
             document.getElementById("quickQuestionText").value = "";
             document.getElementById("quickOpt1").value = "";
             document.getElementById("quickOpt2").value = "";
             document.getElementById("quickOpt3").value = "";
             document.getElementById("quickOpt4").value = "";
-            
-            // دوباره بارگذاری کن
+            document.getElementById("quickExplanation").value = "";
             setTimeout(() => loadQuestions(), 300);
         }
 
-        // ============ ثبت آزمون ============
         document.getElementById('createExamForm').addEventListener('submit', async function(e) {
             e.preventDefault();
             const btn = document.getElementById('submitBtn');
@@ -299,14 +460,13 @@
                 const grade = Number(document.getElementById('examGrade').value);
                 const duration = Number(document.getElementById('examDuration').value);
                 const type = document.querySelector('input[name="examType"]:checked').value;
-                const book = document.getElementById('examBook').value;
+                const book = document.getElementById('filterBook').value;
 
                 if (!title) throw new Error("عنوان آزمون را وارد کنید.");
                 const selectedIds = Object.keys(selectedQuestions).map(Number);
                 if (selectedIds.length === 0) throw new Error("حداقل یک سوال انتخاب کنید.");
 
-                const { data: qData, error: qErr } = await window.sbClient
-                    .from('questions').select('*').in('id', selectedIds);
+                const { data: qData, error: qErr } = await window.sbClient.from('questions').select('*').in('id', selectedIds);
                 if (qErr) throw new Error(qErr.message);
 
                 const orderedQuestions = selectedIds.map(id => qData.find(q => q.id === id)).filter(Boolean);
@@ -318,15 +478,16 @@
 
                 const examRecord = {
                     id: uniqueId,
-                    title: title,
-                    grade: grade,
-                    pin: pin,
+                    title, grade, pin,
                     questions: orderedQuestions.map(q => ({
                         question: q.question,
                         choices: q.choices,
                         answer: q.answer,
                         book_name: q.book_name,
-                        is_gifted: q.is_gifted
+                        chapter: q.chapter || "",
+                        lesson: q.lesson || "",
+                        is_gifted: q.is_gifted,
+                        explanation: q.explanation || ""
                     })),
                     duration_minutes: duration,
                     per_question_time: 0,
@@ -342,7 +503,6 @@
 
                 alert(`✅ آزمون ثبت شد!\n\n📌 پین: ${pin}\n📝 ${orderedQuestions.length} سوال\n⏱ زمان کل: ${duration} دقیقه`);
                 window.location.href = 'dashboard.html';
-
             } catch (err) {
                 alert('خطا: ' + err.message);
                 btn.disabled = false;
