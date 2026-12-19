@@ -4,14 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>طراحی آزمون و سوالات | دبستان فرهنگ</title>
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    <!-- کتابخانه‌های CDN معتبر -->
+    <!-- ⭐ کتابخانه‌ها با نسخه ثابت از CDN معتبر -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.4/dist/tesseract.min.js"></script>
 
     <style>
         body { font-family: 'Vazirmatn', sans-serif; }
@@ -27,12 +28,25 @@
             <h1 class="font-bold text-lg">📝 طراحی آزمون و سوالات</h1>
             <p class="text-xs text-indigo-200">دبستان فرهنگ</p>
         </div>
-        <a href="dashboard.html" class="bg-emerald-700 hover:bg-emerald-600 px-4 py-2 rounded-lg text-sm font-bold transition">← پنل معلم</a>
+        <div class="flex gap-2">
+            <button onclick="checkLibraries()" class="bg-amber-600 hover:bg-amber-500 px-3 py-2 rounded-lg text-xs font-bold transition">🔍 تست کتابخانه‌ها</button>
+            <a href="dashboard.html" class="bg-emerald-700 hover:bg-emerald-600 px-4 py-2 rounded-lg text-sm font-bold transition">← پنل معلم</a>
+        </div>
     </header>
+
+    <!-- ⭐ نوار وضعیت کتابخانه‌ها -->
+    <div id="libStatus" class="bg-white border-b border-slate-200 px-4 py-2 text-xs">
+        <div class="max-w-7xl mx-auto flex flex-wrap gap-3">
+            <span id="libPdf" class="px-2 py-1 rounded bg-slate-100">⏳ PDF.js</span>
+            <span id="libWord" class="px-2 py-1 rounded bg-slate-100">⏳ Mammoth (Word)</span>
+            <span id="libOcr" class="px-2 py-1 rounded bg-slate-100">⏳ Tesseract (OCR)</span>
+            <span id="libSupabase" class="px-2 py-1 rounded bg-slate-100">⏳ Supabase</span>
+        </div>
+    </div>
 
     <main class="max-w-7xl mx-auto p-4 md:p-6 space-y-6">
 
-        <!-- ==================== بخش ۱: اطلاعات آزمون ==================== -->
+        <!-- بخش ۱: اطلاعات آزمون -->
         <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
             <h2 class="font-bold text-slate-800 mb-4">📋 اطلاعات آزمون</h2>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -54,15 +68,15 @@
             </div>
         </div>
 
-        <!-- ==================== بخش ۲: افزودن سوال (تب‌ها) ==================== -->
+        <!-- بخش ۲: افزودن سوال -->
         <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
             <div class="flex flex-wrap gap-2 mb-4 border-b pb-3">
-                <button id="tabManual" onclick="switchAddTab('manual')" class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-bold transition">✍️ طراحی دستی سوال</button>
-                <button id="tabUpload" onclick="switchAddTab('upload')" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-4 py-2 rounded-lg text-sm font-bold transition">📂 آپلود فایل (PDF / Word / JSON / تصویر)</button>
-                <button id="tabBank" onclick="switchAddTab('bank')" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-4 py-2 rounded-lg text-sm font-bold transition">📚 انتخاب از بانک سوالات</button>
+                <button id="tabManual" onclick="switchAddTab('manual')" class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-bold transition">✍️ طراحی دستی</button>
+                <button id="tabUpload" onclick="switchAddTab('upload')" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-4 py-2 rounded-lg text-sm font-bold transition">📂 آپلود فایل</button>
+                <button id="tabBank" onclick="switchAddTab('bank')" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-4 py-2 rounded-lg text-sm font-bold transition">📚 انتخاب از بانک</button>
             </div>
 
-            <!-- ===== تب طراحی دستی ===== -->
+            <!-- تب طراحی دستی -->
             <div id="panelManual" class="space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
                     <div>
@@ -91,20 +105,17 @@
                         </select>
                     </div>
                 </div>
-
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">متن سوال *</label>
                     <textarea id="mQuestion" rows="3" placeholder="متن سوال..." class="w-full px-3 py-2 border rounded-lg text-sm"></textarea>
-                    <p class="text-xs text-slate-400 mt-1">کسر: <code class="bg-slate-100 px-1 rounded">[1/2]</code> — ضرب: × — تقسیم: ÷</p>
+                    <p class="text-xs text-slate-400 mt-1">کسر: <code class="bg-slate-100 px-1 rounded">[1/2]</code></p>
                 </div>
-
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <input type="text" id="mOpt1" placeholder="گزینه ۱ (الف) *" class="px-3 py-2 border rounded-lg text-sm">
-                    <input type="text" id="mOpt2" placeholder="گزینه ۲ (ب) *" class="px-3 py-2 border rounded-lg text-sm">
-                    <input type="text" id="mOpt3" placeholder="گزینه ۳ (ج) *" class="px-3 py-2 border rounded-lg text-sm">
-                    <input type="text" id="mOpt4" placeholder="گزینه ۴ (د) *" class="px-3 py-2 border rounded-lg text-sm">
+                    <input type="text" id="mOpt1" placeholder="گزینه ۱ *" class="px-3 py-2 border rounded-lg text-sm">
+                    <input type="text" id="mOpt2" placeholder="گزینه ۲ *" class="px-3 py-2 border rounded-lg text-sm">
+                    <input type="text" id="mOpt3" placeholder="گزینه ۳ *" class="px-3 py-2 border rounded-lg text-sm">
+                    <input type="text" id="mOpt4" placeholder="گزینه ۴ *" class="px-3 py-2 border rounded-lg text-sm">
                 </div>
-
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-600 mb-1">پاسخ صحیح *</label>
@@ -118,24 +129,23 @@
                         <input type="text" id="mExplanation" placeholder="توضیح پاسخ..." class="px-3 py-2 border rounded-lg text-sm">
                     </div>
                 </div>
-
                 <div class="flex flex-wrap gap-2 pt-2">
                     <button onclick="addManualToExam()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg text-sm font-bold transition">➕ افزودن به آزمون</button>
-                    <button onclick="saveManualToBank()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-bold transition">💾 ذخیره در بانک سوالات</button>
+                    <button onclick="saveManualToBank()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-bold transition">💾 ذخیره در بانک</button>
                     <button onclick="clearManualForm()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-2.5 rounded-lg text-sm font-bold transition">🗑 پاک کردن</button>
                 </div>
-                <div id="manualMsg" class="mt-2"></div>
+                <div id="manualMsg"></div>
             </div>
 
-            <!-- ===== تب آپلود فایل ===== -->
+            <!-- تب آپلود فایل -->
             <div id="panelUpload" class="space-y-4 hidden">
                 <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800">
                     <p class="font-bold mb-1">📌 راهنما:</p>
                     <ul class="list-disc list-inside space-y-1 text-xs">
                         <li><b>JSON:</b> مستقیم به بانک اضافه می‌شود</li>
-                        <li><b>Word (.docx):</b> متن استخراج می‌شود، سپس خودت ویرایش می‌کنی</li>
+                        <li><b>Word (.docx):</b> متن استخراج می‌شود</li>
                         <li><b>PDF متنی:</b> متن مستقیم استخراج می‌شود</li>
-                        <li><b>PDF اسکن‌شده یا تصویر:</b> OCR خودکار (کمی طول می‌کشد)</li>
+                        <li><b>PDF اسکن‌شده یا تصویر:</b> OCR خودکار</li>
                     </ul>
                 </div>
 
@@ -145,7 +155,7 @@
                     <span id="fileName" class="text-sm text-slate-600">فایلی انتخاب نشده</span>
                 </div>
 
-                <div id="uploadMsg" class="mt-2"></div>
+                <div id="uploadMsg"></div>
 
                 <div id="progressBox" class="hidden bg-slate-50 p-4 rounded-xl border border-slate-200">
                     <div class="flex justify-between items-center mb-2">
@@ -167,7 +177,7 @@
                     <textarea id="rawText" class="w-full h-64 px-3 py-2 border rounded-lg text-sm font-mono" placeholder="متن استخراج‌شده..."></textarea>
                     <div class="flex flex-wrap gap-2">
                         <button onclick="parseTextToQuestions()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition">🔍 تبدیل به سوال</button>
-                        <button onclick="clearRawText()" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-4 py-2 rounded-lg text-sm font-bold transition">🗑 پاک کردن متن</button>
+                        <button onclick="clearRawText()" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-4 py-2 rounded-lg text-sm font-bold transition">🗑 پاک کردن</button>
                     </div>
                 </div>
 
@@ -176,7 +186,7 @@
                         <h3 class="font-bold text-slate-800">✅ سوالات استخراج‌شده</h3>
                         <div class="flex gap-2">
                             <button onclick="addAllParsedToExam()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition">➕ افزودن همه به آزمون</button>
-                            <button onclick="saveAllParsedToBank()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition">💾 ذخیره همه در بانک</button>
+                            <button onclick="saveAllParsedToBank()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition">💾 ذخیره در بانک</button>
                             <button onclick="closeParsedBox()" class="text-slate-500 hover:text-rose-600 text-sm">✕ بستن</button>
                         </div>
                     </div>
@@ -184,7 +194,7 @@
                 </div>
             </div>
 
-            <!-- ===== تب انتخاب از بانک ===== -->
+            <!-- تب انتخاب از بانک -->
             <div id="panelBank" class="space-y-4 hidden">
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
                     <div>
@@ -214,16 +224,14 @@
                         <button onclick="loadBankQuestions()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition">🔄 بارگذاری</button>
                     </div>
                 </div>
-
-                <input type="text" id="bankSearch" oninput="filterBankQuestions()" placeholder="🔍 جستجو در متن سوال..." class="w-full px-3 py-2 border rounded-lg text-sm">
-
+                <input type="text" id="bankSearch" oninput="filterBankQuestions()" placeholder="🔍 جستجو..." class="w-full px-3 py-2 border rounded-lg text-sm">
                 <div id="bankList" class="border border-slate-200 rounded-xl p-3 max-h-[500px] overflow-y-auto space-y-2 bg-slate-50">
                     <p class="text-center text-slate-500 text-sm py-4">فیلترها را انتخاب کن و «بارگذاری» بزن.</p>
                 </div>
             </div>
         </div>
 
-        <!-- ==================== بخش ۳: سبد آزمون ==================== -->
+        <!-- بخش ۳: سبد آزمون -->
         <div class="bg-white rounded-2xl p-6 shadow-sm border border-indigo-200">
             <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
                 <h2 class="font-bold text-indigo-800">🛒 سبد سوالات آزمون</h2>
@@ -237,7 +245,7 @@
             </div>
         </div>
 
-        <!-- ==================== دکمه ذخیره آزمون ==================== -->
+        <!-- دکمه ذخیره آزمون -->
         <div class="bg-white rounded-2xl p-6 shadow-sm border border-emerald-200">
             <button onclick="submitExam()" id="submitBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition text-lg">
                 🚀 ایجاد و ذخیره آزمون
@@ -257,15 +265,75 @@
             throw new Error("unauthorized");
         }
 
-        // ==================== متغیرها ====================
-        let examCart = [];        // سوالات سبد آزمون
-        let parsedQuestions = []; // سوالات استخراج‌شده از فایل
-        let bankQuestions = [];   // سوالات بارگذاری‌شده از بانک
-        let currentAddTab = "manual";
+        // ==================== بررسی کتابخانه‌ها ====================
+        function updateLibStatus() {
+            const libPdf = document.getElementById("libPdf");
+            const libWord = document.getElementById("libWord");
+            const libOcr = document.getElementById("libOcr");
+            const libSupabase = document.getElementById("libSupabase");
 
-        // ==================== تب‌های افزودن سوال ====================
+            // PDF.js
+            if (typeof pdfjsLib !== "undefined") {
+                libPdf.className = "px-2 py-1 rounded bg-emerald-100 text-emerald-700 font-bold";
+                libPdf.textContent = "✅ PDF.js";
+                try {
+                    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+                } catch(e) {}
+            } else {
+                libPdf.className = "px-2 py-1 rounded bg-rose-100 text-rose-700 font-bold";
+                libPdf.textContent = "❌ PDF.js";
+            }
+
+            // Mammoth
+            if (typeof mammoth !== "undefined") {
+                libWord.className = "px-2 py-1 rounded bg-emerald-100 text-emerald-700 font-bold";
+                libWord.textContent = "✅ Mammoth (Word)";
+            } else {
+                libWord.className = "px-2 py-1 rounded bg-rose-100 text-rose-700 font-bold";
+                libWord.textContent = "❌ Mammoth (Word)";
+            }
+
+            // Tesseract
+            if (typeof Tesseract !== "undefined") {
+                libOcr.className = "px-2 py-1 rounded bg-emerald-100 text-emerald-700 font-bold";
+                libOcr.textContent = "✅ Tesseract (OCR)";
+            } else {
+                libOcr.className = "px-2 py-1 rounded bg-rose-100 text-rose-700 font-bold";
+                libOcr.textContent = "❌ Tesseract (OCR)";
+            }
+
+            // Supabase
+            if (typeof window.sbClient !== "undefined") {
+                libSupabase.className = "px-2 py-1 rounded bg-emerald-100 text-emerald-700 font-bold";
+                libSupabase.textContent = "✅ Supabase";
+            } else {
+                libSupabase.className = "px-2 py-1 rounded bg-rose-100 text-rose-700 font-bold";
+                libSupabase.textContent = "❌ Supabase";
+            }
+        }
+
+        function checkLibraries() {
+            updateLibStatus();
+            const pdf = typeof pdfjsLib !== "undefined" ? "✅" : "❌";
+            const word = typeof mammoth !== "undefined" ? "✅" : "❌";
+            const ocr = typeof Tesseract !== "undefined" ? "✅" : "❌";
+            const sb = typeof window.sbClient !== "undefined" ? "✅" : "❌";
+            alert(`وضعیت کتابخانه‌ها:\n\n${pdf} PDF.js\n${word} Mammoth (Word)\n${ocr} Tesseract (OCR)\n${sb} Supabase\n\nاگر ❌ دیدی، اتصال اینترنتت رو چک کن و صفحه رو رفرش کن.`);
+        }
+
+        // چند بار وضعیت رو چک کن تا کتابخانه‌ها لود بشن
+        setTimeout(updateLibStatus, 500);
+        setTimeout(updateLibStatus, 1500);
+        setTimeout(updateLibStatus, 3000);
+        window.addEventListener("load", updateLibStatus);
+
+        // ==================== متغیرها ====================
+        let examCart = [];
+        let parsedQuestions = [];
+        let bankQuestions = [];
+
+        // ==================== تب‌ها ====================
         function switchAddTab(tab) {
-            currentAddTab = tab;
             const panels = { manual: "panelManual", upload: "panelUpload", bank: "panelBank" };
             const btns = { manual: "tabManual", upload: "tabUpload", bank: "tabBank" };
 
@@ -303,7 +371,7 @@
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="text-xs font-bold text-emerald-700">پاسخ: ${q.answer}</span>
-                            <label class="text-xs text-slate-500 mr-auto">⏱ زمان این سوال:</label>
+                            <label class="text-xs text-slate-500 mr-auto">⏱:</label>
                             <input type="number" min="5" max="300" value="${q.time || 60}" onchange="updateCartTime(${idx}, this.value)" class="w-16 px-2 py-0.5 border rounded text-xs text-center">
                             <span class="text-xs text-slate-500">ثانیه</span>
                         </div>
@@ -313,15 +381,8 @@
             `).join("");
         }
 
-        function updateCartTime(idx, val) {
-            if (examCart[idx]) examCart[idx].time = Number(val) || 60;
-        }
-
-        function removeFromCart(idx) {
-            examCart.splice(idx, 1);
-            renderExamCart();
-        }
-
+        function updateCartTime(idx, val) { if (examCart[idx]) examCart[idx].time = Number(val) || 60; }
+        function removeFromCart(idx) { examCart.splice(idx, 1); renderExamCart(); }
         function clearExamCart() {
             if (examCart.length === 0) return;
             if (!confirm("همه سوالات سبد پاک شوند؟")) return;
@@ -336,14 +397,7 @@
 
         // ==================== طراحی دستی ====================
         function clearManualForm() {
-            document.getElementById("mQuestion").value = "";
-            document.getElementById("mOpt1").value = "";
-            document.getElementById("mOpt2").value = "";
-            document.getElementById("mOpt3").value = "";
-            document.getElementById("mOpt4").value = "";
-            document.getElementById("mExplanation").value = "";
-            document.getElementById("mChapter").value = "";
-            document.getElementById("mLesson").value = "";
+            ["mQuestion","mOpt1","mOpt2","mOpt3","mOpt4","mExplanation","mChapter","mLesson"].forEach(id => document.getElementById(id).value = "");
             document.getElementById("mAnswer").value = "A";
             document.getElementById("mLevel").value = "متوسط";
             document.getElementById("manualMsg").innerHTML = "";
@@ -388,7 +442,7 @@
             }
             examCart.push({ ...built.data, time: 60 });
             renderExamCart();
-            msg.innerHTML = `<p class="text-emerald-600 font-bold text-sm">✅ سوال به سبد آزمون اضافه شد.</p>`;
+            msg.innerHTML = `<p class="text-emerald-600 font-bold text-sm">✅ به سبد اضافه شد.</p>`;
             clearManualForm();
         }
 
@@ -399,11 +453,11 @@
                 msg.innerHTML = `<p class="text-rose-600 font-bold text-sm">❌ ${built.error}</p>`;
                 return;
             }
-            msg.innerHTML = `<p class="text-indigo-600 text-sm">⏳ در حال ذخیره در بانک...</p>`;
+            msg.innerHTML = `<p class="text-indigo-600 text-sm">⏳ در حال ذخیره...</p>`;
             try {
                 const { error } = await window.sbClient.from('questions').insert([built.data]);
                 if (error) throw new Error(error.message);
-                msg.innerHTML = `<p class="text-emerald-600 font-bold text-sm">✅ در بانک سوالات ذخیره شد.</p>`;
+                msg.innerHTML = `<p class="text-emerald-600 font-bold text-sm">✅ در بانک ذخیره شد.</p>`;
                 clearManualForm();
             } catch (err) {
                 msg.innerHTML = `<p class="text-rose-600 font-bold text-sm">❌ خطا: ${err.message}</p>`;
@@ -420,7 +474,7 @@
         }
 
         function hideProgress() {
-            setTimeout(() => document.getElementById("progressBox").classList.add("hidden"), 1500);
+            setTimeout(() => document.getElementById("progressBox").classList.add("hidden"), 2000);
         }
 
         async function handleFileSelect(event) {
@@ -429,119 +483,181 @@
             document.getElementById("fileName").textContent = file.name;
             const msg = document.getElementById("uploadMsg");
             msg.innerHTML = "";
-            showProgress("شروع", 5, "در حال آماده‌سازی...");
 
+            console.log("📁 فایل انتخاب شد:", file.name, "حجم:", file.size, "نوع:", file.type);
+
+            if (file.size === 0) {
+                msg.innerHTML = `<p class="text-rose-600 font-bold text-sm">❌ فایل خالی است!</p>`;
+                return;
+            }
+
+            if (file.size > 50 * 1024 * 1024) {
+                msg.innerHTML = `<p class="text-rose-600 font-bold text-sm">❌ حجم فایل بیش از ۵۰ مگابایت است.</p>`;
+                return;
+            }
+
+            showProgress("شروع", 5, "در حال آماده‌سازی...");
             const ext = file.name.split(".").pop().toLowerCase();
+            console.log("📄 پسوند:", ext);
 
             try {
                 if (ext === "json") {
-                    showProgress("خواندن JSON", 20, "");
-                    const text = await file.text();
-                    showProgress("پردازش JSON", 50, "");
-                    const data = JSON.parse(text);
-                    const arr = Array.isArray(data) ? data : (data.questions || []);
-                    if (!arr.length) throw new Error("فایل JSON خالی است.");
-                    showProgress("ذخیره در بانک", 70, `${arr.length} سوال...`);
-                    await importQuestionsToBank(arr);
-                    showProgress("تمام", 100, "✅ ذخیره شد");
-                    msg.innerHTML = `<p class="text-emerald-600 font-bold text-sm">✅ ${arr.length} سوال از JSON ذخیره شد.</p>`;
-                    hideProgress();
+                    await handleJsonFile(file);
                 } else if (ext === "pdf") {
-                    await handlePdf(file);
+                    await handlePdfFile(file);
                 } else if (ext === "docx") {
-                    showProgress("خواندن Word", 10, "لطفاً صبر کن...");
-                    const text = await readDocx(file);
-                    showProgress("استخراج متن", 100, "تمام شد");
-                    openTextEditor(text);
-                    msg.innerHTML = `<p class="text-emerald-600 font-bold text-sm">✅ متن Word استخراج شد.</p>`;
-                    hideProgress();
+                    await handleDocxFile(file);
                 } else if (["png", "jpg", "jpeg"].includes(ext)) {
-                    const ocrText = await ocrImage(file);
-                    openTextEditor(ocrText);
-                    msg.innerHTML = `<p class="text-emerald-600 font-bold text-sm">✅ متن با OCR استخراج شد.</p>`;
-                    hideProgress();
+                    await handleImageFile(file);
                 } else {
                     throw new Error(`فرمت «${ext}» پشتیبانی نمی‌شود. فرمت‌های مجاز: JSON, PDF, DOCX, PNG, JPG`);
                 }
             } catch (err) {
-                console.error("Upload error:", err);
-                hideProgress();
-                msg.innerHTML = `<p class="text-rose-600 font-bold text-sm">❌ خطا: ${err.message}</p>`;
+                console.error("❌ خطا در آپلود:", err);
                 document.getElementById("progressBox").classList.add("hidden");
+                msg.innerHTML = `<div class="bg-rose-50 border border-rose-200 rounded-xl p-3">
+                    <p class="text-rose-700 font-bold text-sm">❌ خطا در پردازش فایل</p>
+                    <p class="text-rose-600 text-xs mt-1">${err.message}</p>
+                    <p class="text-slate-500 text-xs mt-2">جزئیات در Console مرورگر (F12) ثبت شد.</p>
+                </div>`;
             }
         }
 
-        async function handlePdf(file) {
-            showProgress("خواندن PDF", 10, "لطفاً صبر کن...");
+        async function handleJsonFile(file) {
+            const msg = document.getElementById("uploadMsg");
+            showProgress("خواندن JSON", 20, "");
+            const text = await file.text();
+            showProgress("پردازش JSON", 50, "");
+            let data;
+            try {
+                data = JSON.parse(text);
+            } catch (e) {
+                throw new Error("فایل JSON معتبر نیست: " + e.message);
+            }
+            const arr = Array.isArray(data) ? data : (data.questions || []);
+            if (!arr.length) throw new Error("فایل JSON خالی است.");
+            showProgress("ذخیره در بانک", 70, `${arr.length} سوال...`);
+            await importQuestionsToBank(arr);
+            showProgress("تمام", 100, "✅ ذخیره شد");
+            msg.innerHTML = `<p class="text-emerald-600 font-bold text-sm">✅ ${arr.length} سوال از JSON ذخیره شد.</p>`;
+            hideProgress();
+        }
+
+        async function handlePdfFile(file) {
+            const msg = document.getElementById("uploadMsg");
+            console.log("🔍 شروع پردازش PDF");
 
             if (typeof pdfjsLib === "undefined") {
-                throw new Error("کتابخانه PDF بارگذاری نشد. اتصال اینترنت را چک کن.");
+                throw new Error("کتابخانه PDF.js لود نشده. اینترنت رو چک کن و صفحه رو رفرش کن.");
             }
 
-            // تنظیم worker برای pdf.js
-            pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+            showProgress("خواندن PDF", 10, "لطفاً صبر کن...");
 
-            const arrayBuffer = await file.arrayBuffer();
-            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-            const totalPages = pdf.numPages;
-            showProgress("استخراج متن", 20, `صفحه ۰ از ${totalPages}`);
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                console.log("📖 حجم ArrayBuffer:", arrayBuffer.byteLength);
 
-            let fullText = "";
-            for (let i = 1; i <= totalPages; i++) {
-                const page = await pdf.getPage(i);
-                const textContent = await page.getTextContent();
-                const pageText = textContent.items.map(item => item.str).join(" ");
-                fullText += pageText + "\n";
-                showProgress("استخراج متن", 20 + (i / totalPages) * 60, `صفحه ${i} از ${totalPages}`);
-            }
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                const totalPages = pdf.numPages;
+                console.log("📄 تعداد صفحات:", totalPages);
+                showProgress("استخراج متن", 20, `صفحه ۰ از ${totalPages}`);
 
-            if (fullText.trim().length > 30) {
-                showProgress("تمام", 100, "✅ متن PDF استخراج شد.");
-                openTextEditor(fullText);
-                document.getElementById("uploadMsg").innerHTML = `<p class="text-emerald-600 font-bold text-sm">✅ متن PDF استخراج شد. حالا ویرایش کن و «تبدیل به سوال» بزن.</p>`;
-                hideProgress();
-            } else {
-                showProgress("PDF اسکن‌شده", 30, "شروع OCR...");
-                const ocrText = await ocrPdf(file);
-                openTextEditor(ocrText);
-                document.getElementById("uploadMsg").innerHTML = `<p class="text-emerald-600 font-bold text-sm">✅ متن با OCR استخراج شد.</p>`;
-                hideProgress();
-            }
-        }
-
-        async function readDocx(file) {
-            if (typeof mammoth === "undefined") {
-                throw new Error("کتابخانه Word بارگذاری نشد. اتصال اینترنت را چک کن.");
-            }
-            const arrayBuffer = await file.arrayBuffer();
-            const result = await mammoth.extractRawText({ arrayBuffer });
-            return result.value;
-        }
-
-        async function ocrImage(file) {
-            if (typeof Tesseract === "undefined") {
-                throw new Error("کتابخانه OCR بارگذاری نشد. اتصال اینترنت را چک کن.");
-            }
-            showProgress("OCR", 5, "بارگذاری موتور OCR...");
-            const worker = await Tesseract.createWorker("fas", 1, {
-                logger: m => {
-                    if (m.status === "recognizing text") {
-                        showProgress("OCR تصویر", 10 + m.progress * 85, `در حال خواندن متن... ${Math.round(m.progress * 100)}%`);
-                    } else {
-                        showProgress("OCR", 5, m.status || "در حال آماده‌سازی...");
-                    }
+                let fullText = "";
+                for (let i = 1; i <= totalPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    const pageText = textContent.items.map(item => item.str).join(" ");
+                    fullText += pageText + "\n";
+                    showProgress("استخراج متن", 20 + (i / totalPages) * 60, `صفحه ${i} از ${totalPages}`);
                 }
-            });
-            const { data: { text } } = await worker.recognize(file);
-            await worker.terminate();
-            showProgress("تمام", 100, "✅ متن استخراج شد.");
-            return text;
+
+                console.log("📝 طول متن استخراج‌شده:", fullText.length);
+
+                if (fullText.trim().length > 30) {
+                    showProgress("تمام", 100, "✅ متن PDF استخراج شد.");
+                    openTextEditor(fullText);
+                    msg.innerHTML = `<p class="text-emerald-600 font-bold text-sm">✅ متن PDF استخراج شد.</p>`;
+                    hideProgress();
+                } else {
+                    // OCR
+                    showProgress("PDF اسکن‌شده", 30, "شروع OCR...");
+                    const ocrText = await ocrPdf(file);
+                    openTextEditor(ocrText);
+                    msg.innerHTML = `<p class="text-emerald-600 font-bold text-sm">✅ متن با OCR استخراج شد.</p>`;
+                    hideProgress();
+                }
+            } catch (err) {
+                console.error("❌ خطا در PDF:", err);
+                throw new Error("خطا در پردازش PDF: " + err.message);
+            }
+        }
+
+        async function handleDocxFile(file) {
+            const msg = document.getElementById("uploadMsg");
+            console.log("🔍 شروع پردازش Word");
+
+            if (typeof mammoth === "undefined") {
+                throw new Error("کتابخانه Word (Mammoth) لود نشده. اینترنت رو چک کن و صفحه رو رفرش کن.");
+            }
+
+            showProgress("خواندن Word", 10, "لطفاً صبر کن...");
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                console.log("📖 حجم ArrayBuffer:", arrayBuffer.byteLength);
+                const result = await mammoth.extractRawText({ arrayBuffer });
+                console.log("📝 متن استخراج‌شده:", result.value.substring(0, 200));
+
+                if (!result.value || result.value.trim().length === 0) {
+                    throw new Error("متن Word خالی است. شاید فایل آسیب دیده باشد.");
+                }
+
+                showProgress("استخراج متن", 100, "تمام شد");
+                openTextEditor(result.value);
+                msg.innerHTML = `<p class="text-emerald-600 font-bold text-sm">✅ متن Word استخراج شد.</p>`;
+                hideProgress();
+            } catch (err) {
+                console.error("❌ خطا در Word:", err);
+                throw new Error("خطا در پردازش Word: " + err.message);
+            }
+        }
+
+        async function handleImageFile(file) {
+            const msg = document.getElementById("uploadMsg");
+            console.log("🔍 شروع پردازش تصویر");
+
+            if (typeof Tesseract === "undefined") {
+                throw new Error("کتابخانه OCR (Tesseract) لود نشده. اینترنت رو چک کن و صفحه رو رفرش کن.");
+            }
+
+            showProgress("OCR تصویر", 5, "بارگذاری موتور OCR...");
+
+            try {
+                const worker = await Tesseract.createWorker("fas", 1, {
+                    logger: m => {
+                        if (m.status === "recognizing text") {
+                            showProgress("OCR تصویر", 10 + m.progress * 85, `در حال خواندن متن... ${Math.round(m.progress * 100)}%`);
+                        } else if (m.status) {
+                            showProgress("OCR", 5, m.status);
+                        }
+                    }
+                });
+                const { data: { text } } = await worker.recognize(file);
+                await worker.terminate();
+                showProgress("تمام", 100, "✅ متن استخراج شد.");
+                openTextEditor(text);
+                msg.innerHTML = `<p class="text-emerald-600 font-bold text-sm">✅ متن با OCR استخراج شد.</p>`;
+                hideProgress();
+            } catch (err) {
+                console.error("❌ خطا در OCR:", err);
+                throw new Error("خطا در OCR: " + err.message);
+            }
         }
 
         async function ocrPdf(file) {
-            if (typeof Tesseract === "undefined") {
-                throw new Error("کتابخانه OCR بارگذاری نشد.");
-            }
+            if (typeof Tesseract === "undefined") throw new Error("Tesseract لود نشده.");
+            if (typeof pdfjsLib === "undefined") throw new Error("PDF.js لود نشده.");
+
             const arrayBuffer = await file.arrayBuffer();
             const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
             const totalPages = pdf.numPages;
@@ -577,23 +693,15 @@
             return fullText;
         }
 
-        // ==================== ویرایشگر متن ====================
         function openTextEditor(text) {
             document.getElementById("textEditorBox").classList.remove("hidden");
             document.getElementById("rawText").value = text;
             document.getElementById("parsedBox").classList.add("hidden");
         }
 
-        function closeTextEditor() {
-            document.getElementById("textEditorBox").classList.add("hidden");
-        }
+        function closeTextEditor() { document.getElementById("textEditorBox").classList.add("hidden"); }
+        function clearRawText() { if (confirm("متن پاک شود؟")) document.getElementById("rawText").value = ""; }
 
-        function clearRawText() {
-            if (!confirm("متن پاک شود؟")) return;
-            document.getElementById("rawText").value = "";
-        }
-
-        // ==================== تبدیل متن به سوال ====================
         function parseTextToQuestions() {
             const text = document.getElementById("rawText").value.trim();
             if (!text) return alert("متنی وجود ندارد.");
@@ -620,22 +728,16 @@
                     else if (["الف","ب","ج","د"].includes(ans)) ans = ["A","B","C","D"][["الف","ب","ج","د"].indexOf(ans)];
                     current.answer = ans.toUpperCase();
                 } else if (current) {
-                    if (current.choices.length === 0) {
-                        current.question += " " + line;
-                    } else if (current.choices.length < 4) {
-                        current.choices.push(line);
-                    } else if (!current.explanation) {
-                        current.explanation = line;
-                    }
+                    if (current.choices.length === 0) current.question += " " + line;
+                    else if (current.choices.length < 4) current.choices.push(line);
+                    else if (!current.explanation) current.explanation = line;
                 } else {
                     current = { question: line, choices: [], answer: "A", explanation: "" };
                 }
             }
             if (current) questions.push(current);
 
-            if (questions.length === 0) {
-                return alert("هیچ سوالی شناسایی نشد. متن باید با شماره (مثل «۱.») شروع شود.");
-            }
+            if (questions.length === 0) return alert("هیچ سوالی شناسایی نشد. متن باید با شماره (مثل «۱.») شروع شود.");
 
             parsedQuestions = questions.map(q => ({
                 ...q,
@@ -659,7 +761,7 @@
                     <textarea onchange="updateParsed(${idx}, 'question', this.value)" class="w-full px-2 py-1 border rounded text-sm mb-2" rows="2">${q.question}</textarea>
                     <div class="grid grid-cols-2 gap-2 mb-2">
                         ${q.choices.map((c, ci) => `
-                            <input type="text" value="${c}" onchange="updateParsedChoice(${idx}, ${ci}, this.value)" class="px-2 py-1 border rounded text-sm" placeholder="گزینه ${ci + 1}">
+                            <input type="text" value="${c}" onchange="updateParsedChoice(${idx}, ${ci}, this.value)" class="px-2 py-1 border rounded text-sm">
                         `).join("")}
                     </div>
                     <div class="flex gap-2">
@@ -669,14 +771,14 @@
                             <option value="C" ${q.answer === "C" ? "selected" : ""}>گزینه ۳</option>
                             <option value="D" ${q.answer === "D" ? "selected" : ""}>گزینه ۴</option>
                         </select>
-                        <input type="text" value="${q.explanation}" onchange="updateParsed(${idx}, 'explanation', this.value)" class="flex-1 px-2 py-1 border rounded text-sm" placeholder="توضیح (اختیاری)">
+                        <input type="text" value="${q.explanation}" onchange="updateParsed(${idx}, 'explanation', this.value)" class="flex-1 px-2 py-1 border rounded text-sm" placeholder="توضیح">
                     </div>
                 </div>
             `).join("");
         }
 
         function updateParsed(idx, field, value) { if (parsedQuestions[idx]) parsedQuestions[idx][field] = value; }
-        function updateParsedChoice(idx, ci, value) { if (parsedQuestions[idx] && parsedQuestions[idx].choices) parsedQuestions[idx].choices[ci] = value; }
+        function updateParsedChoice(idx, ci, value) { if (parsedQuestions[idx]?.choices) parsedQuestions[idx].choices[ci] = value; }
         function removeParsed(idx) { parsedQuestions.splice(idx, 1); renderParsedQuestions(); }
         function closeParsedBox() { document.getElementById("parsedBox").classList.add("hidden"); }
 
@@ -685,44 +787,36 @@
             const grade = Number(document.getElementById("examGrade").value) || 6;
             parsedQuestions.forEach(q => {
                 examCart.push({
-                    grade,
-                    book_name: "عمومی",
-                    chapter: "", lesson: "",
-                    level: "متوسط",
-                    difficulty: "متوسط",
+                    grade, book_name: "عمومی", chapter: "", lesson: "",
+                    level: "متوسط", difficulty: "متوسط",
                     question: q.question,
                     choices: q.choices,
                     answer: q.answer,
                     explanation: q.explanation || "",
-                    source: "imported",
-                    is_gifted: false,
+                    source: "imported", is_gifted: false,
                     time: 60
                 });
             });
             renderExamCart();
-            alert(`✅ ${parsedQuestions.length} سوال به سبد آزمون اضافه شد.`);
+            alert(`✅ ${parsedQuestions.length} سوال به سبد اضافه شد.`);
         }
 
         async function saveAllParsedToBank() {
             if (!parsedQuestions.length) return alert("سوالی برای ذخیره نیست.");
             const grade = Number(document.getElementById("examGrade").value) || 6;
             const payload = parsedQuestions.map(q => ({
-                grade,
-                book_name: "عمومی",
-                chapter: "", lesson: "",
-                level: "متوسط",
-                difficulty: "متوسط",
+                grade, book_name: "عمومی", chapter: "", lesson: "",
+                level: "متوسط", difficulty: "متوسط",
                 question: q.question,
                 choices: q.choices,
                 answer: q.answer,
                 explanation: q.explanation || "",
-                source: "imported",
-                is_gifted: false
+                source: "imported", is_gifted: false
             }));
             try {
                 const { error } = await window.sbClient.from('questions').insert(payload);
                 if (error) throw new Error(error.message);
-                alert(`✅ ${payload.length} سوال در بانک ذخیره شد.`);
+                alert(`✅ ${payload.length} سوال ذخیره شد.`);
                 parsedQuestions = [];
                 closeParsedBox();
                 closeTextEditor();
@@ -750,11 +844,10 @@
             if (error) throw new Error(error.message);
         }
 
-        // ==================== انتخاب از بانک ====================
+        // ==================== بانک سوالات ====================
         async function loadBankQuestions() {
             const container = document.getElementById("bankList");
             container.innerHTML = `<p class="text-center text-slate-500 py-4">⏳ در حال بارگذاری...</p>`;
-
             const grade = Number(document.getElementById("examGrade").value) || 6;
             const book = document.getElementById("bBook").value;
             const chapter = document.getElementById("bChapter").value.trim();
@@ -768,24 +861,20 @@
 
                 const { data, error } = await query;
                 if (error) throw new Error(error.message);
-
                 bankQuestions = data || [];
                 if (bankQuestions.length === 0) {
-                    container.innerHTML = `<p class="text-center text-slate-500 py-4">سوالی با این فیلترها پیدا نشد.</p>`;
+                    container.innerHTML = `<p class="text-center text-slate-500 py-4">سوالی پیدا نشد.</p>`;
                     return;
                 }
                 renderBankQuestions(bankQuestions);
             } catch (err) {
-                container.innerHTML = `<p class="text-center text-rose-600 py-4">❌ خطا: ${err.message}</p>`;
+                container.innerHTML = `<p class="text-center text-rose-600 py-4">❌ ${err.message}</p>`;
             }
         }
 
         function filterBankQuestions() {
             const search = document.getElementById("bankSearch").value.trim().toLowerCase();
-            let filtered = bankQuestions;
-            if (search) {
-                filtered = bankQuestions.filter(q => (q.question || "").toLowerCase().includes(search));
-            }
+            const filtered = search ? bankQuestions.filter(q => (q.question || "").toLowerCase().includes(search)) : bankQuestions;
             renderBankQuestions(filtered);
         }
 
@@ -796,16 +885,14 @@
                 return;
             }
             container.innerHTML = questions.map(q => `
-                <div class="flex items-start gap-3 p-3 bg-white rounded-lg border border-slate-200" id="bankItem_${q.id}">
+                <div class="flex items-start gap-3 p-3 bg-white rounded-lg border border-slate-200">
                     <input type="checkbox" onchange="toggleBankPick(${q.id}, this)" class="mt-1 flex-shrink-0">
                     <div class="flex-1">
                         <div class="text-sm text-slate-700 mb-1">${renderFractions(q.question)}</div>
                         <div class="text-xs text-slate-500 flex flex-wrap gap-2">
                             <span>📖 ${q.book_name || 'عمومی'}</span>
                             ${q.chapter ? `<span>📂 ${q.chapter}</span>` : ''}
-                            ${q.lesson ? `<span>📝 ${q.lesson}</span>` : ''}
                             <span>🎯 ${q.level || 'متوسط'}</span>
-                            ${q.is_gifted ? '<span class="text-purple-600 font-bold">🧠 تیزهوشان</span>' : ''}
                         </div>
                     </div>
                 </div>
@@ -815,7 +902,6 @@
         function toggleBankPick(id, checkbox) {
             const q = bankQuestions.find(x => x.id === id);
             if (!q) return;
-
             if (checkbox.checked) {
                 if (!examCart.find(x => x._bankId === id)) {
                     examCart.push({
@@ -856,7 +942,7 @@
                 return;
             }
             if (examCart.length === 0) {
-                msg.innerHTML = `<p class="text-rose-600 font-bold text-sm">❌ حداقل یک سوال به سبد اضافه کن.</p>`;
+                msg.innerHTML = `<p class="text-rose-600 font-bold text-sm">❌ حداقل یک سوال اضافه کن.</p>`;
                 return;
             }
 
@@ -868,8 +954,7 @@
                 const uniqueId = Math.floor(Date.now() / 1000);
 
                 const examRecord = {
-                    id: uniqueId,
-                    title, grade, pin,
+                    id: uniqueId, title, grade, pin,
                     questions: examCart.map(q => ({
                         question: q.question,
                         choices: q.choices,
@@ -896,10 +981,9 @@
                     ✅ آزمون ثبت شد!<br>
                     📌 پین: <span class="font-mono">${pin}</span><br>
                     📝 ${examCart.length} سوال<br>
-                    ⏱ زمان کل: ${duration} دقیقه
+                    ⏱ زمان: ${duration} دقیقه
                 </div>`;
 
-                // پاک کردن سبد
                 examCart = [];
                 renderExamCart();
                 btn.textContent = "🚀 ایجاد و ذخیره آزمون";
