@@ -156,7 +156,7 @@
                     <p class="font-bold mb-2">📌 روش‌های افزودن سوال:</p>
                     <ol class="list-decimal list-inside space-y-1 text-xs">
                         <li><b>پیست مستقیم متن:</b> متن را کپی کنید و در کادر پایین پیست کنید.</li>
-                        <li><b>آپلود فایل Word (.docx) یا PDF:</b> متن استخراج می‌شود (برای PDFهای فارسی ممکن است نیاز به ویرایش دستی باشد).</li>
+                        <li><b>آپلود فایل Word (.docx) یا PDF:</b> متن استخراج می‌شود (با اصلاح خودکار راست‌چین/چپ‌چین).</li>
                         <li><b>تصاویر/شکل‌ها:</b> بعد از استخراج، در پنل ویرایشگر برای هر سوال می‌توانید عکس اضافه کنید.</li>
                     </ol>
                 </div>
@@ -389,31 +389,72 @@
             return String(text).replace(/\[(\d+)\/(\d+)\]/g, '<span class="frac"><span class="num">$1</span><span class="den">$2</span></span>');
         }
 
-        // ==================== اصلاح‌کننده هوشمند متن PDF ====================
-        function preprocessExtractedText(raw) {
+        // ==================== ⭐ اصلاح‌کننده هوشمند متن PDF (Bidirectional Fixer) ====================
+        function fixBidiText(raw) {
             if (!raw) return "";
-            let text = raw;
 
-            // ۱. حذف تگ‌های جدول HTML اگر وجود دارد
-            text = text.replace(/<tr[^>]*>|<\/tr>|<td[^>]*>|<\/td>|<table[^>]*>|<\/table>|<colspan[^>]*>|<[^>]+>/gi, " ");
+            // ۱. حذف تگ‌های HTML
+            let text = raw.replace(/<[^>]+>/g, " ");
 
-            // ۲. نرمال‌سازی اعداد فارسی و عربی
+            // ۲. نرمال‌سازی اعداد
             text = text.replace(/[٠-٩]/g, d => "۰۱۲۳۴۵۶۷۸۹".charAt("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
             text = text.replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
 
-            // ۳. یکسان‌سازی خط تیره‌ها و فاصله‌ها
-            text = text.replace(/[–—−]/g, "-").replace(/\u200c/g, " ").replace(/[ \t]+/g, " ");
+            // ۳. تمیزکاری فاصله‌ها
+            text = text.replace(/[ \t]+/g, " ").replace(/\u200c/g, " ");
 
-            // ۴. اصلاح فاصله‌های اضافی داخل کلمات (ناشی از PDF)
-            text = text.replace(/(\d)\s+(\d)/g, "$1$2"); // ۲ ۵ ۷ ۰ → ۲۵۷۰
-            text = text.replace(/([آ-ی])\s+([آ-ی])/g, (m, a, b) => a + " " + b); // حفظ فاصله بین حروف
+            // ۴. تبدیل خطوط به آرایه
+            let lines = text.split("\n").map(l => l.trim()).filter(l => l.length > 0);
 
-            // ۵. خطوط جدید: هر سوال در خط جدید
-            text = text.replace(/(\d+)\s*[-.]\s*(?=[آ-یA-Za-z0-9])/g, "\n$1- ");
-            text = text.replace(/([الفبجدر])\s*[-.:]\s*/g, "\n$1) ");
+            // ۵. بررسی اینکه آیا متن برعکس است یا نه
+            // اگر خطی با «د-» شروع شده باشد و بعد «ج-»، «ب-»، «الف-»، یعنی برعکس است
+            const isReversed = lines.some(line => {
+                const m = line.match(/^د\s*[-.\)]\s*/);
+                return m && /\b(ج\s*[-.\)]|ب\s*[-.\)]|الف\s*[-.\)])/.test(line);
+            }) || lines.some(line => {
+                // یا خطی که به جای شروع با عدد، آخرش عدد دارد
+                return /^\s*الف\s*[-.\)]/.test(line) && /^\s*د\s*[-.\)]/.test(lines[lines.length - 1] || "");
+            });
 
-            // ۶. خطوط خالی اضافه
-            text = text.replace(/\n{3,}/g, "\n\n").trim();
+            // ۶. اگر برعکس بود، همه چیز را برعکس کن
+            if (isReversed) {
+                lines = lines.map(line => {
+                    // هر خط را برعکس کن (کاراکتر به کاراکتر)
+                    return line.split("").reverse().join("");
+                });
+            }
+
+            // ۷. اصلاح فاصله‌های اضافی داخل اعداد (مثل ۲ ۵ ۷ ۰ → ۲۵۷۰)
+            lines = lines.map(line => line.replace(/(\d)\s+(\d)/g, "$1$2"));
+
+            // ۸. اطمینان از اینکه گزینه‌ها به ترتیب الف، ب، ج، د هستند
+            // اگر به صورت «د-» اول بود و ... یعنی برعکس — که در مرحله ۶ اصلاح شد
+            // اما اگر به صورت پراکنده بود، اینجا ترتیب را مرتب می‌کنیم
+            lines = lines.map(line => {
+                // اگر خطی شامل همه گزینه‌ها در یک خط بود، ترتیب را مرتب کن
+                const optPattern = /(الف|ب|ج|د)\s*[-.\)]\s*([^الفبجدر]*)/g;
+                const matches = [...line.matchAll(optPattern)];
+                if (matches.length >= 2) {
+                    // بررسی ترتیب
+                    const order = matches.map(m => m[1]);
+                    const expected = ["الف", "ب", "ج", "د"].slice(0, order.length);
+                    if (JSON.stringify(order) !== JSON.stringify(expected)) {
+                        // ترتیب اشتباه است — گزینه‌ها را مرتب کن
+                        const parts = matches.map(m => `${m[1]}- ${m[2].trim()}`);
+                        parts.sort((a, b) => {
+                            const orderMap = { "الف": 0, "ب": 1, "ج": 2, "د": 3 };
+                            return orderMap[a[0]] - orderMap[b[0]];
+                        });
+                        // بازسازی خط
+                        const prefix = line.substring(0, matches[0].index);
+                        return prefix + parts.join(" ");
+                    }
+                }
+                return line;
+            });
+
+            // ۹. خطوط خالی اضافه
+            text = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 
             return text;
         }
@@ -547,7 +588,7 @@
         async function handleTxtFile(file) {
             updateProgress(50, "خواندن متن...", "");
             const text = await file.text();
-            document.getElementById("rawText").value = preprocessExtractedText(text);
+            document.getElementById("rawText").value = fixBidiText(text);
             document.getElementById("textEditorBox").classList.remove("hidden");
             updateProgress(100, "متن آماده است", "روی «تبدیل به سوال» بزنید");
         }
@@ -558,7 +599,7 @@
             if (!ok) throw new Error("کتابخانه Word لود نشد. از روش پیست متن استفاده کنید.");
             const arrayBuffer = await file.arrayBuffer();
             const result = await mammoth.extractRawText({ arrayBuffer });
-            const text = preprocessExtractedText(result.value || "");
+            const text = fixBidiText(result.value || "");
             document.getElementById("rawText").value = text;
             document.getElementById("textEditorBox").classList.remove("hidden");
             updateProgress(100, "متن استخراج شد", "روی «تبدیل به سوال» بزنید");
@@ -579,7 +620,7 @@
                 fullText += strings.join(" ") + "\n";
                 updateProgress(30 + Math.round((i / totalPages) * 60), `استخراج صفحه ${i} از ${totalPages}...`, "");
             }
-            const cleanText = preprocessExtractedText(fullText);
+            const cleanText = fixBidiText(fullText);
             document.getElementById("rawText").value = cleanText;
             document.getElementById("textEditorBox").classList.remove("hidden");
             updateProgress(100, "متن استخراج شد", "متن را بررسی و ویرایش کنید");
@@ -611,7 +652,7 @@
         function parseFromPaste() {
             const text = document.getElementById("pasteText").value.trim();
             if (!text) return alert("متن را پیست کنید.");
-            document.getElementById("rawText").value = preprocessExtractedText(text);
+            document.getElementById("rawText").value = fixBidiText(text);
             document.getElementById("textEditorBox").classList.remove("hidden");
             parseTextToQuestions();
         }
@@ -621,7 +662,6 @@
             if (!text) return alert("متنی وجود ندارد.");
             parsedQuestions = parseQuestionsFromText(text);
             if (!parsedQuestions.length) {
-                // حتی اگر هیچ سوالی پیدا نشد، یک سوال خالی برای ویرایش دستی اضافه کن
                 parsedQuestions = [{
                     book_name: document.getElementById("mBook").value || "عمومی",
                     chapter: "", lesson: "", level: "متوسط",
@@ -635,12 +675,10 @@
 
         function parseQuestionsFromText(text) {
             const results = [];
-            // تقسیم بر اساس شماره سوال در ابتدای خط
             const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
             let current = null;
 
             for (const line of lines) {
-                // الگوی شروع سوال: ۱- ، 1- ، ۱. ، 1. ، سوال ۱
                 const qMatch = line.match(/^(?:سوال\s*)?(\d+)\s*[-.\)]\s*(.*)$/);
                 if (qMatch) {
                     if (current && current.question.trim()) results.push(current);
@@ -655,14 +693,12 @@
 
                 if (!current) continue;
 
-                // گزینه‌ها: الف) / الف- / الف.
                 const optMatch = line.match(/^([الفبجدر]|[a-dA-D])\s*[-.\)]\s*(.+)$/);
                 if (optMatch) {
                     current.choices.push(optMatch[2].trim());
                     continue;
                 }
 
-                // پاسخ
                 const ansMatch = line.match(/^(?:پاسخ|جواب|answer)\s*[:：]\s*(.+)$/i);
                 if (ansMatch) {
                     const a = ansMatch[1].trim();
@@ -671,17 +707,14 @@
                     continue;
                 }
 
-                // توضیح
                 const expMatch = line.match(/^(?:توضیح|شرح)\s*[:：]\s*(.+)$/i);
                 if (expMatch) { current.explanation = expMatch[1].trim(); continue; }
 
-                // ادامه متن سوال
                 current.question += " " + line;
             }
 
             if (current && current.question.trim()) results.push(current);
 
-            // نرمال‌سازی گزینه‌ها
             results.forEach(q => {
                 while (q.choices.length < 4) q.choices.push("-");
                 q.choices = q.choices.slice(0, 4);
