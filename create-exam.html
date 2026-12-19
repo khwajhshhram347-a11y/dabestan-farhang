@@ -389,66 +389,81 @@
             return String(text).replace(/\[(\d+)\/(\d+)\]/g, '<span class="frac"><span class="num">$1</span><span class="den">$2</span></span>');
         }
 
-        // ==================== ⭐ اصلاح‌کننده هوشمند متن PDF (نسخه جدید) ====================
+        // ==================== ⭐ اصلاح‌کننده نهایی و هوشمند متن PDF ====================
         function fixBidiText(raw) {
             if (!raw) return "";
 
-            // ۱. حذف تگ‌های HTML
-            let text = raw.replace(/<[^>]+>/g, " ");
+            // ۱. حذف تگ‌های HTML و فرمول‌ها
+            let text = raw.replace(/<[^>]+>/g, " ").replace(/\\\[|\\\]/g, " ");
 
             // ۲. نرمال‌سازی اعداد عربی و فارسی
             text = text.replace(/[٠-٩]/g, d => "۰۱۲۳۴۵۶۷۸۹".charAt("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
             text = text.replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
 
-            // ۳. یکسان‌سازی خط تیره‌ها و فاصله‌ها
+            // ۳. تمیزکاری خط تیره‌ها و فاصله‌ها
             text = text.replace(/[–—−]/g, "-").replace(/\u200c/g, " ").replace(/[ \t]+/g, " ");
 
-            // ۴. چسباندن حروفی که PDF از هم جدا کرده (مثل "هیچکد ام" → "هیچکدام")
-            text = text.replace(/([آ-ی])\s+([آ-ی]{1,3})\b/g, (m, a, b) => a + b);
+            // ۴. اصلاح کلمات شکسته معروف
+            text = text.replace(/هیچکد\s*ام/g, "هیچکدام");
+            text = text.replace(/هیچ\s*کدام/g, "هیچکدام");
+            text = text.replace(/چهارمین/g, "چهارمین");
+            text = text.replace(/سومین/g, "سومین");
+            text = text.replace(/اولین/g, "اولین");
+            text = text.replace(/دومین/g, "دومین");
 
-            // ۵. اصلاح فاصله‌های داخل اعداد (مثل "۲ ۵ ۷ ۰" → "۲۵۷۰")
+            // ۵. چسباندن اعداد با فاصله (مثل ۲ ۵ ۷ ۰ → ۲۵۷۰)
             text = text.replace(/(\d)\s+(\d)/g, "$1$2");
 
-            // ۶. تبدیل خطوط به آرایه و تمیزکاری
+            // ۶. اگر PDF همه چیز را در یک خط طولانی ریخته بود، آن را به خطوط جداگانه بشکنیم
+            // الگوی شروع سوال: عدد + خط تیره + متن
+            text = text.replace(/(\d+)\s*-\s*(?=[آ-یA-Za-z])/g, "\n$1- ");
+
+            // ۷. الگوی گزینه‌ها: الف- / ب- / ج- / د- (حتی اگر چسبیده به هم باشند)
+            text = text.replace(/(الف|ب|ج|د)\s*-\s*/g, "\n$1- ");
+
+            // ۸. خطوط را به آرایه تبدیل و تمیز کنیم
             let lines = text.split("\n").map(l => l.trim()).filter(l => l.length > 0);
 
-            // ۷. تشخیص و اصلاح گزینه‌های برعکس در هر خط
-            lines = lines.map(line => {
-                const optRegex = /(الف|ب|ج|د)\s*[-.\)]\s*([^\n]*?)(?=\s*(?:الف|ب|ج|د)\s*[-.\)]|$)/g;
-                const matches = [...line.matchAll(optRegex)];
-
-                if (matches.length >= 2) {
-                    const order = matches.map(m => m[1]);
-                    const correctOrder = ["الف", "ب", "ج", "د"];
-                    let isWrongOrder = false;
-                    for (let i = 0; i < order.length; i++) {
-                        if (order[i] !== correctOrder[i]) { isWrongOrder = true; break; }
-                    }
-
-                    if (isWrongOrder) {
-                        const sorted = [...matches].sort((a, b) => {
-                            return correctOrder.indexOf(a[1]) - correctOrder.indexOf(b[1]);
-                        });
-                        const prefix = line.substring(0, matches[0].index);
-                        return prefix + sorted.map(m => `${m[1]}- ${m[2].trim()}`).join(" ");
-                    }
+            // ۹. حالا اگر خطی شامل چند گزینه بود (مثلاً "الف- ۳ ب- ۴ ج- ۵ د- ۶") آن را به خطوط جدا بشکنیم
+            let finalLines = [];
+            for (const line of lines) {
+                if (/(الف|ب|ج|د)\s*-/.test(line) && (line.match(/(الف|ب|ج|د)\s*-/g) || []).length > 1) {
+                    const parts = line.split(/(?=(?:الف|ب|ج|د)\s*-)/);
+                    parts.forEach(p => { if (p.trim()) finalLines.push(p.trim()); });
+                } else {
+                    finalLines.push(line);
                 }
-                return line;
-            });
+            }
 
-            // ۸. اگر شماره سوال در آخر خط بود، به اول منتقل کن
-            lines = lines.map(line => {
-                const endNumMatch = line.match(/^(.+?)\s+(\d+)\s*[-.\)]?\s*$/);
-                if (endNumMatch && /[آ-ی]/.test(endNumMatch[1])) {
-                    return `${endNumMatch[2]}- ${endNumMatch[1].trim()}`;
+            // ۱۰. حالا خطوط را مرتب کنیم: هر سوال با گزینه‌هایش
+            // اگر گزینه‌ها به صورت برعکس (د، ج، ب، الف) بودند، مرتبشان کنیم
+            let sorted = [];
+            let i = 0;
+            while (i < finalLines.length) {
+                const line = finalLines[i];
+                // اگر خط یک گزینه است
+                if (/^([الفبجدر])\s*-\s*/.test(line)) {
+                    // جمع کردن گزینه‌های پشت سر هم
+                    let opts = [];
+                    while (i < finalLines.length && /^([الفبجدر])\s*-\s*/.test(finalLines[i])) {
+                        opts.push(finalLines[i]);
+                        i++;
+                    }
+                    // مرتب‌سازی گزینه‌ها بر اساس الف، ب، ج، د
+                    const orderMap = { "الف": 0, "ب": 1, "ج": 2, "د": 3 };
+                    opts.sort((a, b) => {
+                        const ma = a.match(/^([الفبجدر])/);
+                        const mb = b.match(/^([الفبجدر])/);
+                        return (orderMap[ma ? ma[1] : "الف"] ?? 0) - (orderMap[mb ? mb[1] : "الف"] ?? 0);
+                    });
+                    sorted.push(...opts);
+                } else {
+                    sorted.push(line);
+                    i++;
                 }
-                return line;
-            });
+            }
 
-            // ۹. حذف خطوط خالی اضافی
-            text = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-
-            return text;
+            return sorted.join("\n").replace(/\n{3,}/g, "\n\n").trim();
         }
 
         // ==================== سبد آزمون ====================
