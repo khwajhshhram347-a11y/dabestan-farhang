@@ -218,6 +218,39 @@
           return;
         }
 
+        // ==================== ⭐ بررسی زمان‌بندی آزمون ====================
+        const now = new Date();
+
+        if (data.start_at) {
+          const startTime = new Date(data.start_at);
+          if (now < startTime) {
+            const diffMs = startTime - now;
+            const diffMin = Math.ceil(diffMs / 60000);
+            let waitMsg = "";
+            if (diffMin < 60) waitMsg = `${diffMin} دقیقه دیگر`;
+            else if (diffMin < 1440) waitMsg = `${Math.ceil(diffMin / 60)} ساعت دیگر`;
+            else waitMsg = `${Math.ceil(diffMin / 1440)} روز دیگر`;
+
+            alert(`⏰ این آزمون هنوز باز نشده است!\n\n🕐 زمان شروع: ${startTime.toLocaleString("fa-IR")}\n⏳ ${waitMsg} صبر کن.`);
+            btnStart.disabled = false;
+            btnStart.textContent = "ورود و شروع آزمون";
+            statusMsg.classList.add("hidden");
+            return;
+          }
+        }
+
+        if (data.end_at) {
+          const endTime = new Date(data.end_at);
+          if (now > endTime) {
+            alert(`⏰ زمان این آزمون به پایان رسیده است!\n\n🕐 زمان پایان: ${endTime.toLocaleString("fa-IR")}\n\nلطفاً با معلم خود تماس بگیرید.`);
+            btnStart.disabled = false;
+            btnStart.textContent = "ورود و شروع آزمون";
+            statusMsg.classList.add("hidden");
+            return;
+          }
+        }
+
+        // ==================== ادامه: شروع آزمون ====================
         activeExam = data;
         currentStudentName = name;
 
