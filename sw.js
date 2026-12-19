@@ -1,5 +1,5 @@
 // sw.js - Service Worker برای دبستان فرهنگ
-const CACHE_NAME = 'farhang-cache-v2';
+const CACHE_NAME = 'farhang-cache-v3';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -8,9 +8,13 @@ const urlsToCache = [
   '/dashboard.html',
   '/create-exam.html',
   '/live-monitor.html',
+  '/teacher-exams.html',
+  '/teacher-results.html',
+  '/report-card.html',
   '/supabase-client.js',
   '/question-bank.js',
   '/question-generator.js',
+  '/curriculum.js',
   '/advisor.js',
   '/cloud-store.js',
   '/exam-engine.js',
@@ -21,6 +25,7 @@ self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => cache.addAll(urlsToCache))
+      .catch(err => console.warn('⚠️ برخی فایل‌ها در cache ذخیره نشدند:', err))
   );
   self.skipWaiting();
 });
