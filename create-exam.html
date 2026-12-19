@@ -41,7 +41,7 @@
 
     <main class="max-w-7xl mx-auto p-4 md:p-6 space-y-6">
 
-        <!-- ==================== بخش ۱: اطلاعات آزمون ==================== -->
+        <!-- بخش ۱: اطلاعات آزمون -->
         <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
             <h2 class="font-bold text-slate-800 mb-4">📋 اطلاعات آزمون</h2>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -81,7 +81,7 @@
             </div>
         </div>
 
-        <!-- ==================== بخش ۲: افزودن سوال ==================== -->
+        <!-- بخش ۲: افزودن سوال -->
         <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
             <div class="flex flex-wrap gap-2 mb-4 border-b pb-3">
                 <button id="tabManual" onclick="switchAddTab('manual')" class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-bold transition">✍️ طراحی دستی</button>
@@ -260,7 +260,7 @@
             </div>
         </div>
 
-        <!-- ==================== بخش ۳: سبد آزمون ==================== -->
+        <!-- بخش ۳: سبد آزمون -->
         <div class="bg-white rounded-2xl p-6 shadow-sm border border-indigo-200">
             <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
                 <h2 class="font-bold text-indigo-800">🛒 سبد سوالات آزمون</h2>
@@ -274,7 +274,7 @@
             </div>
         </div>
 
-        <!-- ==================== دکمه ذخیره ==================== -->
+        <!-- دکمه ذخیره -->
         <div class="bg-white rounded-2xl p-6 shadow-sm border border-emerald-200">
             <button onclick="submitExam()" id="submitBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition text-lg">
                 🚀 ایجاد و ذخیره آزمون
@@ -389,71 +389,63 @@
             return String(text).replace(/\[(\d+)\/(\d+)\]/g, '<span class="frac"><span class="num">$1</span><span class="den">$2</span></span>');
         }
 
-        // ==================== ⭐ اصلاح‌کننده هوشمند متن PDF (Bidirectional Fixer) ====================
+        // ==================== ⭐ اصلاح‌کننده هوشمند متن PDF (نسخه جدید) ====================
         function fixBidiText(raw) {
             if (!raw) return "";
 
             // ۱. حذف تگ‌های HTML
             let text = raw.replace(/<[^>]+>/g, " ");
 
-            // ۲. نرمال‌سازی اعداد
+            // ۲. نرمال‌سازی اعداد عربی و فارسی
             text = text.replace(/[٠-٩]/g, d => "۰۱۲۳۴۵۶۷۸۹".charAt("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
             text = text.replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
 
-            // ۳. تمیزکاری فاصله‌ها
-            text = text.replace(/[ \t]+/g, " ").replace(/\u200c/g, " ");
+            // ۳. یکسان‌سازی خط تیره‌ها و فاصله‌ها
+            text = text.replace(/[–—−]/g, "-").replace(/\u200c/g, " ").replace(/[ \t]+/g, " ");
 
-            // ۴. تبدیل خطوط به آرایه
+            // ۴. چسباندن حروفی که PDF از هم جدا کرده (مثل "هیچکد ام" → "هیچکدام")
+            text = text.replace(/([آ-ی])\s+([آ-ی]{1,3})\b/g, (m, a, b) => a + b);
+
+            // ۵. اصلاح فاصله‌های داخل اعداد (مثل "۲ ۵ ۷ ۰" → "۲۵۷۰")
+            text = text.replace(/(\d)\s+(\d)/g, "$1$2");
+
+            // ۶. تبدیل خطوط به آرایه و تمیزکاری
             let lines = text.split("\n").map(l => l.trim()).filter(l => l.length > 0);
 
-            // ۵. بررسی اینکه آیا متن برعکس است یا نه
-            // اگر خطی با «د-» شروع شده باشد و بعد «ج-»، «ب-»، «الف-»، یعنی برعکس است
-            const isReversed = lines.some(line => {
-                const m = line.match(/^د\s*[-.\)]\s*/);
-                return m && /\b(ج\s*[-.\)]|ب\s*[-.\)]|الف\s*[-.\)])/.test(line);
-            }) || lines.some(line => {
-                // یا خطی که به جای شروع با عدد، آخرش عدد دارد
-                return /^\s*الف\s*[-.\)]/.test(line) && /^\s*د\s*[-.\)]/.test(lines[lines.length - 1] || "");
-            });
-
-            // ۶. اگر برعکس بود، همه چیز را برعکس کن
-            if (isReversed) {
-                lines = lines.map(line => {
-                    // هر خط را برعکس کن (کاراکتر به کاراکتر)
-                    return line.split("").reverse().join("");
-                });
-            }
-
-            // ۷. اصلاح فاصله‌های اضافی داخل اعداد (مثل ۲ ۵ ۷ ۰ → ۲۵۷۰)
-            lines = lines.map(line => line.replace(/(\d)\s+(\d)/g, "$1$2"));
-
-            // ۸. اطمینان از اینکه گزینه‌ها به ترتیب الف، ب، ج، د هستند
-            // اگر به صورت «د-» اول بود و ... یعنی برعکس — که در مرحله ۶ اصلاح شد
-            // اما اگر به صورت پراکنده بود، اینجا ترتیب را مرتب می‌کنیم
+            // ۷. تشخیص و اصلاح گزینه‌های برعکس در هر خط
             lines = lines.map(line => {
-                // اگر خطی شامل همه گزینه‌ها در یک خط بود، ترتیب را مرتب کن
-                const optPattern = /(الف|ب|ج|د)\s*[-.\)]\s*([^الفبجدر]*)/g;
-                const matches = [...line.matchAll(optPattern)];
+                const optRegex = /(الف|ب|ج|د)\s*[-.\)]\s*([^\n]*?)(?=\s*(?:الف|ب|ج|د)\s*[-.\)]|$)/g;
+                const matches = [...line.matchAll(optRegex)];
+
                 if (matches.length >= 2) {
-                    // بررسی ترتیب
                     const order = matches.map(m => m[1]);
-                    const expected = ["الف", "ب", "ج", "د"].slice(0, order.length);
-                    if (JSON.stringify(order) !== JSON.stringify(expected)) {
-                        // ترتیب اشتباه است — گزینه‌ها را مرتب کن
-                        const parts = matches.map(m => `${m[1]}- ${m[2].trim()}`);
-                        parts.sort((a, b) => {
-                            const orderMap = { "الف": 0, "ب": 1, "ج": 2, "د": 3 };
-                            return orderMap[a[0]] - orderMap[b[0]];
+                    const correctOrder = ["الف", "ب", "ج", "د"];
+                    let isWrongOrder = false;
+                    for (let i = 0; i < order.length; i++) {
+                        if (order[i] !== correctOrder[i]) { isWrongOrder = true; break; }
+                    }
+
+                    if (isWrongOrder) {
+                        const sorted = [...matches].sort((a, b) => {
+                            return correctOrder.indexOf(a[1]) - correctOrder.indexOf(b[1]);
                         });
-                        // بازسازی خط
                         const prefix = line.substring(0, matches[0].index);
-                        return prefix + parts.join(" ");
+                        return prefix + sorted.map(m => `${m[1]}- ${m[2].trim()}`).join(" ");
                     }
                 }
                 return line;
             });
 
-            // ۹. خطوط خالی اضافه
+            // ۸. اگر شماره سوال در آخر خط بود، به اول منتقل کن
+            lines = lines.map(line => {
+                const endNumMatch = line.match(/^(.+?)\s+(\d+)\s*[-.\)]?\s*$/);
+                if (endNumMatch && /[آ-ی]/.test(endNumMatch[1])) {
+                    return `${endNumMatch[2]}- ${endNumMatch[1].trim()}`;
+                }
+                return line;
+            });
+
+            // ۹. حذف خطوط خالی اضافی
             text = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 
             return text;
