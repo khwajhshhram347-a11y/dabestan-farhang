@@ -14,10 +14,21 @@
     .option-label.selected { background: rgba(99, 102, 241, 0.2) !important; border-color: rgb(99, 102, 241) !important; }
     @keyframes pulseRed { 0%, 100% { color: #f43f5e; } 50% { color: #fda4af; } }
     .timer-warning { animation: pulseRed 1s infinite; }
+    .question-image {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      margin: 12px auto;
+      display: block;
+      background: #fff;
+      padding: 4px;
+    }
   </style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen flex items-center justify-center p-4">
 
+  <!-- ==================== کارت ورود ==================== -->
   <div class="w-full max-w-md bg-slate-800 p-6 rounded-2xl shadow-xl border border-slate-700" id="loginCard">
     <div class="text-center mb-6">
       <div class="text-4xl mb-2">🏫</div>
@@ -40,6 +51,7 @@
     </div>
   </div>
 
+  <!-- ==================== کارت آزمون ==================== -->
   <div class="w-full max-w-3xl bg-slate-800 p-6 rounded-2xl shadow-xl border border-slate-700 hidden" id="examCard">
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4 pb-3 border-b border-slate-700">
       <div>
@@ -92,7 +104,7 @@
       throw new Error("unauthorized");
     }
 
-    // ⭐ متغیرها — examActive قبل از logViolation تعریف می‌شود تا خطای ReferenceError ندهد
+    // ⭐ متغیرها — examActive قبل از logViolation تعریف می‌شود
     let examActive = false;
     let activeExam = null;
     let questions = [];
@@ -193,6 +205,19 @@
         .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
         .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
         .trim();
+    }
+
+    // ⭐ تبدیل پاسخ به ایندکس (پشتیبانی از A/B/C/D و الف/ب/ج/د)
+    function answerToIndex(ans) {
+      if (typeof ans === "number") return ans;
+      const s = String(ans).trim();
+      const map = {
+        "A": 0, "B": 1, "C": 2, "D": 3,
+        "الف": 0, "ب": 1, "ج": 2, "د": 3,
+        "1": 0, "2": 1, "3": 2, "4": 3,
+        "a": 0, "b": 1, "c": 2, "d": 3
+      };
+      return map[s] !== undefined ? map[s] : map[s.toLowerCase()] !== undefined ? map[s.toLowerCase()] : -1;
     }
 
     btnStart.addEventListener("click", async () => {
@@ -364,7 +389,7 @@
 
       let choicesHtml = "";
       choices.forEach((c, cIdx) => {
-        const label = String.fromCharCode(1575 + cIdx);
+        const label = ["الف", "ب", "ج", "د"][cIdx] || String.fromCharCode(1575 + cIdx);
         const isSelected = studentAnswers[index] === cIdx;
         choicesHtml += `
           <label class="option-label flex items-center gap-3 p-3 rounded-lg bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 cursor-pointer transition ${isSelected ? 'selected' : ''}"
@@ -376,6 +401,11 @@
         `;
       });
 
+      // ⭐ نمایش تصویر سوال (اگر وجود داشته باشد)
+      const imageHtml = q.image_url
+        ? `<img src="${q.image_url}" class="question-image" alt="تصویر سوال" />`
+        : "";
+
       questionCard.innerHTML = `
         <div class="flex items-center gap-2 mb-3">
           <span class="text-xs font-bold text-indigo-400 bg-indigo-500/10 px-2 py-1 rounded">سوال ${index + 1}</span>
@@ -383,7 +413,8 @@
           <span class="text-[10px] text-slate-400 bg-slate-800 px-2 py-1 rounded">⏱ ${questionTimes[index]} ثانیه</span>
         </div>
         <p class="font-medium text-sm text-slate-100 leading-8 mb-4">${questionText}</p>
-        <div class="space-y-2">${choicesHtml}</div>
+        ${imageHtml}
+        <div class="space-y-2 mt-4">${choicesHtml}</div>
       `;
 
       startQuestionTimer(questionTimes[index]);
@@ -413,8 +444,7 @@
       questions.forEach((q, idx) => {
         const stu = studentAnswers[idx];
         if (stu === undefined) { blank++; return; }
-        const ans = q.answer;
-        const ansIndex = typeof ans === "number" ? ans : ["A","B","C","D","الف","ب","ج","د"].indexOf(String(ans).trim());
+        const ansIndex = answerToIndex(q.answer);
         if (stu === ansIndex) correct++;
         else wrong++;
       });
@@ -431,7 +461,8 @@
           question: q.question || q.text || "",
           choices: q.choices || q.options || [],
           answer: q.answer,
-          explanation: q.explanation || ""
+          explanation: q.explanation || "",
+          image_url: q.image_url || null
         })),
         answers: studentAnswers
       };

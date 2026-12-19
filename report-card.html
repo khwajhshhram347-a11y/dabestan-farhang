@@ -10,10 +10,29 @@
 
   <style>
     body { font-family: 'Vazirmatn', sans-serif; }
+
+    /* استایل کسرها */
+    .frac { display: inline-block; vertical-align: middle; text-align: center; margin: 0 4px; font-size: 1.05em; }
+    .frac .num { display: block; border-bottom: 1.5px solid currentColor; padding: 0 6px 1px 6px; line-height: 1.2; }
+    .frac .den { display: block; padding: 1px 6px 0 6px; line-height: 1.2; }
+
+    /* تصویر سوال */
+    .question-image {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      margin: 8px 0;
+      display: block;
+      background: #fff;
+      padding: 4px;
+    }
+
     @media print {
       .no-print { display: none !important; }
       body { background: #fff !important; }
       .print-card { box-shadow: none !important; }
+      .question-image { max-height: 180px; }
     }
   </style>
 </head>
@@ -155,6 +174,41 @@
       guardText.innerText = message;
     }
 
+    // ⭐ تابع نمایش کسرها
+    function renderFractions(text) {
+      if (!text) return "";
+      return String(text).replace(/\[(\d+)\/(\d+)\]/g, '<span class="frac"><span class="num">$1</span><span class="den">$2</span></span>');
+    }
+
+    // ⭐ تبدیل پاسخ (A/B/C/D یا الف/ب/ج/د یا عدد) به ایندکس
+    function answerToIndex(ans) {
+      if (typeof ans === "number") return ans;
+      const s = String(ans ?? "").trim();
+      const map = {
+        "A": 0, "B": 1, "C": 2, "D": 3,
+        "الف": 0, "ب": 1, "ج": 2, "د": 3,
+        "1": 0, "2": 1, "3": 2, "4": 3,
+        "a": 0, "b": 1, "c": 2, "d": 3
+      };
+      if (map[s] !== undefined) return map[s];
+      const low = s.toLowerCase();
+      return map[low] !== undefined ? map[low] : -1;
+    }
+
+    // ⭐ نام گزینه (الف/ب/ج/د)
+    function optionLabel(idx) {
+      return ["الف", "ب", "ج", "د"][idx] || "-";
+    }
+
+    // ⭐ escape HTML
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
     if (reportAllowed !== "yes") {
       showGuard("🔒 کارنامه هنوز توسط معلم منتشر نشده است. پس از فعال‌سازی مجوز در پنل مدیریت می‌توانید این صفحه را مشاهده کنید.");
     }
@@ -255,7 +309,7 @@
         planBox.appendChild(card);
       });
 
-      // کلید سوالات
+      // ==================== کلید سوالات ====================
       const answerKeyBox = document.getElementById("answerKeyBox");
       const studentAnswers = results.answers || {};
       const questionsList = results.questions || [];
@@ -265,28 +319,43 @@
       } else {
         answerKeyBox.innerHTML = questionsList.map((q, idx) => {
           const stuAns = studentAnswers[idx];
-          const correctAns = q.answer;
-          const stuAnsText = stuAns !== undefined ? (q.choices?.[stuAns] || "-") : "سفید";
-          const correctAnsText = typeof correctAns === "number" 
-            ? (q.choices?.[correctAns] || "-") 
-            : (q.choices?.[["A","B","C","D","الف","ب","ج","د"].indexOf(String(correctAns).trim())] || "-");
+          const correctIdx = answerToIndex(q.answer);
+          const stuIdx = (stuAns !== undefined && stuAns !== null) ? answerToIndex(stuAns) : -1;
+
+          const choices = Array.isArray(q.choices) ? q.choices : [];
+          const stuAnsText = (stuIdx >= 0 && choices[stuIdx] !== undefined)
+            ? `${optionLabel(stuIdx)}) ${renderFractions(choices[stuIdx])}`
+            : "سفید";
+          const correctAnsText = (correctIdx >= 0 && choices[correctIdx] !== undefined)
+            ? `${optionLabel(correctIdx)}) ${renderFractions(choices[correctIdx])}`
+            : "-";
 
           let statusIcon = "⚪";
           let statusColor = "text-slate-500";
-          if (stuAns !== undefined) {
-            const stuIdx = typeof stuAns === "number" ? stuAns : ["A","B","C","D","الف","ب","ج","د"].indexOf(String(stuAns).trim());
-            const corrIdx = typeof correctAns === "number" ? correctAns : ["A","B","C","D","الف","ب","ج","د"].indexOf(String(correctAns).trim());
-            if (stuIdx === corrIdx) { statusIcon = "✅"; statusColor = "text-emerald-600"; }
-            else { statusIcon = "❌"; statusColor = "text-rose-600"; }
+          let statusLabel = "سفید";
+          if (stuIdx >= 0) {
+            if (stuIdx === correctIdx) {
+              statusIcon = "✅"; statusColor = "text-emerald-600"; statusLabel = "درست";
+            } else {
+              statusIcon = "❌"; statusColor = "text-rose-600"; statusLabel = "غلط";
+            }
           }
+
+          const imageHtml = q.image_url
+            ? `<img src="${q.image_url}" class="question-image" alt="تصویر سوال ${idx + 1}" />`
+            : "";
 
           return `
             <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
               <div class="flex items-start gap-3">
                 <span class="text-lg ${statusColor}">${statusIcon}</span>
-                <div class="flex-1">
-                  <div class="font-bold text-sm text-slate-800 mb-1">سوال ${idx + 1}</div>
-                  <div class="text-sm text-slate-700 mb-2">${q.question || "-"}</div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2 mb-2 flex-wrap">
+                    <span class="font-bold text-sm text-slate-800">سوال ${idx + 1}</span>
+                    <span class="text-xs font-bold ${statusColor} bg-white px-2 py-0.5 rounded border border-slate-200">${statusLabel}</span>
+                  </div>
+                  <div class="text-sm text-slate-700 mb-2 leading-8">${renderFractions(q.question || "-")}</div>
+                  ${imageHtml}
                   <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
                     <div class="bg-white p-2 rounded-lg border border-slate-200">
                       <span class="text-slate-500">پاسخ شما:</span>
@@ -297,7 +366,7 @@
                       <span class="font-bold text-emerald-700">${correctAnsText}</span>
                     </div>
                   </div>
-                  ${q.explanation ? `<div class="mt-2 text-xs text-slate-600 bg-amber-50 p-2 rounded-lg border border-amber-200">💡 توضیح: ${q.explanation}</div>` : ''}
+                  ${q.explanation ? `<div class="mt-2 text-xs text-slate-600 bg-amber-50 p-2 rounded-lg border border-amber-200">💡 توضیح: ${escapeHtml(q.explanation)}</div>` : ''}
                 </div>
               </div>
             </div>
