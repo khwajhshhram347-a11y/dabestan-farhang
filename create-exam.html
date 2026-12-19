@@ -201,12 +201,13 @@
                         <h3 class="font-bold text-slate-800">📝 متن استخراج‌شده (قابل ویرایش)</h3>
                         <button onclick="closeTextEditor()" class="text-slate-500 hover:text-rose-600 text-sm">✕ بستن</button>
                     </div>
-                    <p class="text-xs text-slate-500">متن را ویرایش کنید، سپس «تبدیل به سوال» بزنید.</p>
-                    <textarea id="rawText" class="w-full h-64 px-3 py-2 border rounded-lg text-sm font-mono" placeholder="متن استخراج‌شده..."></textarea>
-                    <div class="flex flex-wrap gap-2">
+                    <p class="text-xs text-slate-500">متن را ویرایش کنید یا روی «اصلاح خودکار» بزنید، سپس «تبدیل به سوال».</p>
+                    <div class="flex flex-wrap gap-2 mb-2">
+                        <button onclick="autoFixRawText()" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition">✨ اصلاح خودکار متن</button>
                         <button onclick="parseTextToQuestions()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition">🔍 تبدیل به سوال</button>
                         <button onclick="clearRawText()" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-4 py-2 rounded-lg text-sm font-bold transition">🗑 پاک کردن</button>
                     </div>
+                    <textarea id="rawText" class="w-full h-64 px-3 py-2 border rounded-lg text-sm font-mono" placeholder="متن استخراج‌شده..."></textarea>
                 </div>
 
                 <!-- پنل ویرایشگر تعاملی سوالات استخراج‌شده -->
@@ -415,16 +416,12 @@
             text = text.replace(/(\d)\s+(\d)/g, "$1$2");
 
             // ۶. اگر PDF همه چیز را در یک خط طولانی ریخته بود، آن را به خطوط جداگانه بشکنیم
-            // الگوی شروع سوال: عدد + خط تیره + متن
             text = text.replace(/(\d+)\s*-\s*(?=[آ-یA-Za-z])/g, "\n$1- ");
-
-            // ۷. الگوی گزینه‌ها: الف- / ب- / ج- / د- (حتی اگر چسبیده به هم باشند)
             text = text.replace(/(الف|ب|ج|د)\s*-\s*/g, "\n$1- ");
 
-            // ۸. خطوط را به آرایه تبدیل و تمیز کنیم
             let lines = text.split("\n").map(l => l.trim()).filter(l => l.length > 0);
 
-            // ۹. حالا اگر خطی شامل چند گزینه بود (مثلاً "الف- ۳ ب- ۴ ج- ۵ د- ۶") آن را به خطوط جدا بشکنیم
+            // ۷. شکستن خطوطی که چند گزینه دارند
             let finalLines = [];
             for (const line of lines) {
                 if (/(الف|ب|ج|د)\s*-/.test(line) && (line.match(/(الف|ب|ج|د)\s*-/g) || []).length > 1) {
@@ -435,21 +432,17 @@
                 }
             }
 
-            // ۱۰. حالا خطوط را مرتب کنیم: هر سوال با گزینه‌هایش
-            // اگر گزینه‌ها به صورت برعکس (د، ج، ب، الف) بودند، مرتبشان کنیم
+            // ۸. مرتب‌سازی گزینه‌ها در صورت برعکس بودن
             let sorted = [];
             let i = 0;
             while (i < finalLines.length) {
                 const line = finalLines[i];
-                // اگر خط یک گزینه است
                 if (/^([الفبجدر])\s*-\s*/.test(line)) {
-                    // جمع کردن گزینه‌های پشت سر هم
                     let opts = [];
                     while (i < finalLines.length && /^([الفبجدر])\s*-\s*/.test(finalLines[i])) {
                         opts.push(finalLines[i]);
                         i++;
                     }
-                    // مرتب‌سازی گزینه‌ها بر اساس الف، ب، ج، د
                     const orderMap = { "الف": 0, "ب": 1, "ج": 2, "د": 3 };
                     opts.sort((a, b) => {
                         const ma = a.match(/^([الفبجدر])/);
@@ -464,6 +457,12 @@
             }
 
             return sorted.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+        }
+
+        // ⭐ اصلاح خودکار متن خام از داخل کادر
+        function autoFixRawText() {
+            const raw = document.getElementById("rawText").value;
+            document.getElementById("rawText").value = fixBidiText(raw);
         }
 
         // ==================== سبد آزمون ====================
