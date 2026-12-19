@@ -214,9 +214,10 @@
     <script src="question-generator.js"></script>
     <script>
         const admin = JSON.parse(localStorage.getItem("loggedUser") || "{}");
-        if (!admin || admin.role !== "admin") {
-            alert("دسترسی غیرمجاز.");
+        if (!admin || !admin.username || admin.role !== "admin") {
+            alert("دسترسی غیرمجاز. این صفحه فقط برای مدیر است.");
             window.location.href = "index.html";
+            throw new Error("unauthorized");
         }
         document.getElementById("adminName").textContent = admin.full_name || "مدیر مدرسه";
 

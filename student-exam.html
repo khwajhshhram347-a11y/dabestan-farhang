@@ -84,13 +84,21 @@
 
   <script src="supabase-client.js"></script>
   <script>
+    // ==================== گارد امنیتی ====================
+    const loggedUser = JSON.parse(localStorage.getItem("loggedUser") || "{}");
+    if (!loggedUser || loggedUser.role !== "student") {
+      alert("این صفحه فقط برای دانش‌آموزان است. لطفاً از صفحه ورود وارد شوید.");
+      window.location.href = "index.html";
+      throw new Error("unauthorized");
+    }
+
     let activeExam = null;
     let questions = [];
     let questionTimes = [];
     let studentAnswers = {};
     let currentIndex = 0;
     let examActive = false;
-    let currentStudentName = "";
+    let currentStudentName = loggedUser.name || loggedUser.username || "";
     let liveSessionId = null;
     let studentId = "stu_" + Math.random().toString(36).slice(2, 10);
 
@@ -112,6 +120,9 @@
     const totalQNum = document.getElementById("totalQNum");
     const btnPrev = document.getElementById("btnPrev");
     const btnNext = document.getElementById("btnNext");
+
+    // پر کردن نام دانش‌آموز از اطلاعات ورود
+    document.getElementById("stuName").value = currentStudentName;
 
     function logViolation(type, detail) {
       if (!examActive) return;

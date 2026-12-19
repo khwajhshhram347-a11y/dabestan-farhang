@@ -34,7 +34,6 @@
       </div>
     </header>
 
-    <!-- بخش تخلفات -->
     <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700">
       <div class="flex justify-between items-center mb-4">
         <h2 class="font-bold text-sm text-rose-400">🚨 هشدارهای امنیتی ثبت‌شده</h2>
@@ -45,7 +44,6 @@
       </div>
     </div>
 
-    <!-- بخش نشست‌های فعال -->
     <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700 overflow-hidden">
       <div class="flex justify-between items-center mb-4">
         <h2 class="font-bold text-sm text-slate-300">لیست نشست‌های فعال</h2>
@@ -73,6 +71,13 @@
 
   <script src="supabase-client.js"></script>
   <script>
+    const user = JSON.parse(localStorage.getItem("loggedUser") || "{}");
+    if (!user || (user.role !== "teacher" && user.role !== "admin")) {
+      alert("این صفحه فقط برای معلم و مدیر است.");
+      window.location.href = "index.html";
+      throw new Error("unauthorized");
+    }
+
     function getViolationLabel(type) {
       const labels = {
         page_hidden: "🚪 خروج از صفحه آزمون",

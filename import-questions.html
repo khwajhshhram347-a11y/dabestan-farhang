@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ورود و مدیریت سوالات | دبستان فرهنگ</title>
+    <title>طراحی و ورود سوالات | دبستان فرهنگ</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="pdf.min.js"></script>
+    <script src="mammoth.browser.min.js"></script>
+    <script src="tesseract.min.js"></script>
     <style>
         body { font-family: 'Vazirmatn', sans-serif; }
         .frac { display: inline-block; text-align: center; vertical-align: middle; margin: 0 2px; }
@@ -19,9 +19,9 @@
 </head>
 <body class="bg-slate-100 min-h-screen">
 
-    <header class="bg-indigo-800 text-white p-4 shadow-md flex items-center justify-between">
+    <header class="bg-indigo-800 text-white p-4 shadow-md flex items-center justify-between flex-wrap gap-2">
         <div>
-            <h1 class="font-bold text-lg">📥 ورود و مدیریت سوالات</h1>
+            <h1 class="font-bold text-lg">📥 طراحی و ورود سوالات</h1>
             <p class="text-xs text-indigo-200">دبستان فرهنگ</p>
         </div>
         <div class="flex gap-2">
@@ -30,25 +30,133 @@
         </div>
     </header>
 
-    <main class="max-w-6xl mx-auto p-6 space-y-6">
+    <main class="max-w-6xl mx-auto p-4 md:p-6 space-y-6">
 
         <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-            <h2 class="font-bold text-slate-800 mb-4">📂 بارگذاری فایل (PDF / Word / JSON / تصویر)</h2>
-            <p class="text-sm text-slate-500 mb-3">فایل PDF، Word، JSON یا تصویر (برای OCR) را انتخاب کنید.</p>
+            <div class="flex flex-wrap gap-2 mb-4 border-b pb-3">
+                <button id="tabDesign" onclick="switchTab('design')" class="tab-btn active bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-bold transition">✍️ طراحی دستی سوال</button>
+                <button id="tabUpload" onclick="switchTab('upload')" class="tab-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-4 py-2 rounded-lg text-sm font-bold transition">📂 آپلود فایل (PDF/Word/JSON/تصویر)</button>
+            </div>
 
-            <div class="flex flex-wrap gap-2 items-center">
-                <input type="file" id="fileInput" accept=".json,.pdf,.docx,.doc,.png,.jpg,.jpeg" class="hidden" onchange="handleFileSelect(event)">
-                <button onclick="document.getElementById('fileInput').click()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition">📁 انتخاب فایل</button>
-                <span id="fileName" class="text-xs text-slate-500">فایلی انتخاب نشده</span>
-            </div>
-            <div id="importResult" class="mt-3"></div>
-            <div id="ocrProgress" class="mt-2 hidden">
-                <div class="text-xs text-slate-600 mb-1">⏳ در حال پردازش OCR...</div>
-                <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
-                    <div id="ocrBar" class="bg-indigo-500 h-full transition-all" style="width: 0%"></div>
+            <div id="panelDesign" class="space-y-4">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div>
+                        <label class="text-xs font-bold text-slate-600 block mb-1">پایه تحصیلی *</label>
+                        <select id="dGrade" class="w-full px-3 py-2 border rounded-lg text-sm">
+                            <option value="1">پایه اول</option><option value="2">پایه دوم</option><option value="3">پایه سوم</option>
+                            <option value="4">پایه چهارم</option><option value="5">پایه پنجم</option><option value="6">پایه ششم</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-600 block mb-1">نام کتاب *</label>
+                        <select id="dBook" class="w-full px-3 py-2 border rounded-lg text-sm">
+                            <option value="ریاضی">ریاضی</option><option value="علوم">علوم</option><option value="فارسی">فارسی</option>
+                            <option value="اجتماعی">اجتماعی</option><option value="قرآن">قرآن</option>
+                            <option value="هدیه‌های آسمان">هدیه‌های آسمان</option><option value="تیزهوشان">تیزهوشان</option>
+                            <option value="عمومی">عمومی</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-600 block mb-1">فصل</label>
+                        <input type="text" id="dChapter" placeholder="مثلاً فصل ۱" class="w-full px-3 py-2 border rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-600 block mb-1">درس</label>
+                        <input type="text" id="dLesson" placeholder="مثلاً درس ۲" class="w-full px-3 py-2 border rounded-lg text-sm">
+                    </div>
                 </div>
-                <div id="ocrStatus" class="text-xs text-slate-500 mt-1"></div>
+
+                <div>
+                    <label class="text-xs font-bold text-slate-600 block mb-1">متن سوال *</label>
+                    <textarea id="dQuestion" rows="3" placeholder="متن سوال را اینجا بنویسید..." class="w-full px-3 py-2 border rounded-lg text-sm"></textarea>
+                    <p class="text-xs text-slate-400 mt-1">برای کسر از فرمت <code class="bg-slate-100 px-1 rounded">[صورت/مخرج]</code> استفاده کن، مثلاً <code class="bg-slate-100 px-1 rounded">[1/2]</code></p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs font-bold text-slate-600 block mb-1">گزینه ۱ (الف) *</label>
+                        <input type="text" id="dOpt1" placeholder="گزینه ۱" class="w-full px-3 py-2 border rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-600 block mb-1">گزینه ۲ (ب) *</label>
+                        <input type="text" id="dOpt2" placeholder="گزینه ۲" class="w-full px-3 py-2 border rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-600 block mb-1">گزینه ۳ (ج) *</label>
+                        <input type="text" id="dOpt3" placeholder="گزینه ۳" class="w-full px-3 py-2 border rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-600 block mb-1">گزینه ۴ (د) *</label>
+                        <input type="text" id="dOpt4" placeholder="گزینه ۴" class="w-full px-3 py-2 border rounded-lg text-sm">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    <div>
+                        <label class="text-xs font-bold text-slate-600 block mb-1">پاسخ صحیح *</label>
+                        <select id="dAnswer" class="w-full px-3 py-2 border rounded-lg text-sm">
+                            <option value="A">گزینه ۱ (الف)</option>
+                            <option value="B">گزینه ۲ (ب)</option>
+                            <option value="C">گزینه ۳ (ج)</option>
+                            <option value="D">گزینه ۴ (د)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-600 block mb-1">سطح دشواری</label>
+                        <select id="dLevel" class="w-full px-3 py-2 border rounded-lg text-sm">
+                            <option value="ساده">ساده</option>
+                            <option value="متوسط" selected>متوسط</option>
+                            <option value="سخت">سخت</option>
+                            <option value="خیلی سخت">خیلی سخت</option>
+                            <option value="المپیادی">المپیادی</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-600 block mb-1">توضیح (اختیاری)</label>
+                        <input type="text" id="dExplanation" placeholder="توضیح پاسخ..." class="w-full px-3 py-2 border rounded-lg text-sm">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-2 pt-2">
+                    <button onclick="saveManualQuestion()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-bold transition">💾 ذخیره سوال</button>
+                    <button onclick="addToQueue()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg text-sm font-bold transition">➕ افزودن به صف (ذخیره گروهی)</button>
+                    <button onclick="clearManualForm()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-2.5 rounded-lg text-sm font-bold transition">🗑 پاک کردن فرم</button>
+                </div>
+                <div id="manualResult" class="mt-2"></div>
             </div>
+
+            <div id="panelUpload" class="space-y-4 hidden">
+                <p class="text-sm text-slate-500">فایل را انتخاب کنید. برای PDF اسکن‌شده، OCR خودکار اجرا می‌شود.</p>
+
+                <div class="flex flex-wrap gap-2 items-center">
+                    <input type="file" id="fileInput" accept=".json,.pdf,.docx,.doc,.png,.jpg,.jpeg" class="hidden" onchange="handleFileSelect(event)">
+                    <button onclick="document.getElementById('fileInput').click()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition">📁 انتخاب فایل</button>
+                    <span id="fileName" class="text-xs text-slate-500">فایلی انتخاب نشده</span>
+                </div>
+                <div id="importResult" class="mt-3"></div>
+
+                <div id="progressBox" class="mt-4 hidden bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm font-bold text-slate-700" id="progressLabel">در حال پردازش...</span>
+                        <span class="text-sm font-bold text-indigo-600" id="progressPercent">۰٪</span>
+                    </div>
+                    <div class="w-full bg-slate-200 h-3 rounded-full overflow-hidden">
+                        <div id="progressBar" class="bg-indigo-500 h-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div class="text-xs text-slate-500 mt-2" id="progressStatus"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="queueBox" class="bg-white rounded-2xl p-6 shadow-sm border border-emerald-200 hidden">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="font-bold text-emerald-800">📦 صف سوالات (ذخیره گروهی)</h2>
+                <div class="flex gap-2">
+                    <button onclick="saveQueue()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition">💾 ذخیره همه در Supabase</button>
+                    <button onclick="clearQueue()" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-4 py-2 rounded-lg text-sm font-bold transition">🗑 خالی کردن صف</button>
+                </div>
+            </div>
+            <div id="queueList" class="space-y-2 max-h-[400px] overflow-y-auto"></div>
         </div>
 
         <div id="textEditorBox" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hidden">
@@ -66,10 +174,11 @@
         </div>
 
         <div id="parsedBox" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hidden">
-            <div class="flex justify-between items-center mb-3">
+            <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
                 <h2 class="font-bold text-slate-800">✅ سوالات استخراج‌شده (قابل ویرایش)</h2>
                 <div class="flex gap-2">
-                    <button onclick="saveParsedQuestions()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition">💾 ذخیره همه در Supabase</button>
+                    <button onclick="addParsedToQueue()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition">➕ افزودن به صف</button>
+                    <button onclick="saveParsedQuestions()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition">💾 ذخیره مستقیم</button>
                     <button onclick="closeParsedBox()" class="text-slate-500 hover:text-rose-600 text-sm">✕ بستن</button>
                 </div>
             </div>
@@ -88,13 +197,10 @@
                     </select>
                     <select id="filterBook" onchange="filterQuestions()" class="px-3 py-1.5 border rounded-lg text-sm">
                         <option value="">همه کتاب‌ها</option>
-                        <option value="ریاضی">ریاضی</option>
-                        <option value="علوم">علوم</option>
-                        <option value="فارسی">فارسی</option>
-                        <option value="اجتماعی">اجتماعی</option>
-                        <option value="قرآن">قرآن</option>
-                        <option value="هدیه‌های آسمان">هدیه‌های آسمان</option>
-                        <option value="تیزهوشان">تیزهوشان</option>
+                        <option value="ریاضی">ریاضی</option><option value="علوم">علوم</option>
+                        <option value="فارسی">فارسی</option><option value="اجتماعی">اجتماعی</option>
+                        <option value="قرآن">قرآن</option><option value="هدیه‌های آسمان">هدیه‌های آسمان</option>
+                        <option value="تیزهوشان">تیزهوشان</option><option value="عمومی">عمومی</option>
                     </select>
                 </div>
             </div>
@@ -151,122 +257,289 @@
     <script src="supabase-client.js"></script>
     <script>
         const user = JSON.parse(localStorage.getItem("loggedUser") || "{}");
-        if (!user || (user.role !== "admin" && user.role !== "teacher")) {
+        if (!user || !user.username || (user.role !== "admin" && user.role !== "teacher")) {
             alert("ابتدا وارد شوید.");
             window.location.href = "index.html";
+            throw new Error("unauthorized");
         }
 
         let allQuestions = [];
         let parsedQuestions = [];
+        let questionQueue = [];
+
+        function switchTab(tab) {
+            const design = document.getElementById("panelDesign");
+            const upload = document.getElementById("panelUpload");
+            const btnDesign = document.getElementById("tabDesign");
+            const btnUpload = document.getElementById("tabUpload");
+
+            if (tab === "design") {
+                design.classList.remove("hidden");
+                upload.classList.add("hidden");
+                btnDesign.className = "tab-btn active bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-bold transition";
+                btnUpload.className = "tab-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-4 py-2 rounded-lg text-sm font-bold transition";
+            } else {
+                design.classList.add("hidden");
+                upload.classList.remove("hidden");
+                btnUpload.className = "tab-btn active bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-bold transition";
+                btnDesign.className = "tab-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-4 py-2 rounded-lg text-sm font-bold transition";
+            }
+        }
+
+        function showProgress(label, percent, status) {
+            document.getElementById("progressBox").classList.remove("hidden");
+            document.getElementById("progressLabel").textContent = label;
+            document.getElementById("progressPercent").textContent = Math.round(percent) + "٪";
+            document.getElementById("progressBar").style.width = percent + "%";
+            document.getElementById("progressStatus").textContent = status || "";
+        }
+
+        function hideProgress() {
+            document.getElementById("progressBox").classList.add("hidden");
+        }
+
+        function clearManualForm() {
+            document.getElementById("dQuestion").value = "";
+            document.getElementById("dOpt1").value = "";
+            document.getElementById("dOpt2").value = "";
+            document.getElementById("dOpt3").value = "";
+            document.getElementById("dOpt4").value = "";
+            document.getElementById("dExplanation").value = "";
+            document.getElementById("dChapter").value = "";
+            document.getElementById("dLesson").value = "";
+            document.getElementById("dAnswer").value = "A";
+            document.getElementById("dLevel").value = "متوسط";
+            document.getElementById("manualResult").innerHTML = "";
+        }
+
+        function buildManualPayload() {
+            const grade = Number(document.getElementById("dGrade").value) || 6;
+            const book = document.getElementById("dBook").value || "عمومی";
+            const chapter = document.getElementById("dChapter").value.trim();
+            const lesson = document.getElementById("dLesson").value.trim();
+            const question = document.getElementById("dQuestion").value.trim();
+            const opt1 = document.getElementById("dOpt1").value.trim();
+            const opt2 = document.getElementById("dOpt2").value.trim();
+            const opt3 = document.getElementById("dOpt3").value.trim();
+            const opt4 = document.getElementById("dOpt4").value.trim();
+            const answer = document.getElementById("dAnswer").value;
+            const level = document.getElementById("dLevel").value;
+            const explanation = document.getElementById("dExplanation").value.trim();
+
+            if (!question) return { error: "متن سوال را وارد کنید." };
+            if (!opt1 || !opt2 || !opt3 || !opt4) return { error: "هر چهار گزینه را وارد کنید." };
+
+            return {
+                data: {
+                    grade, book_name: book, chapter, lesson,
+                    level, difficulty: level,
+                    question,
+                    choices: [opt1, opt2, opt3, opt4],
+                    answer,
+                    explanation,
+                    source: "manual",
+                    is_gifted: book === "تیزهوشان"
+                }
+            };
+        }
+
+        async function saveManualQuestion() {
+            const built = buildManualPayload();
+            const resultEl = document.getElementById("manualResult");
+            if (built.error) {
+                resultEl.innerHTML = `<p class="text-rose-600 font-bold text-sm">❌ ${built.error}</p>`;
+                return;
+            }
+            resultEl.innerHTML = `<p class="text-indigo-600 text-sm">⏳ در حال ذخیره...</p>`;
+
+            try {
+                const { error } = await window.sbClient.from('questions').insert([built.data]);
+                if (error) throw new Error(error.message);
+                resultEl.innerHTML = `<p class="text-emerald-600 font-bold text-sm">✅ سوال با موفقیت ذخیره شد.</p>`;
+                clearManualForm();
+                await loadQuestions();
+            } catch (err) {
+                resultEl.innerHTML = `<p class="text-rose-600 font-bold text-sm">❌ خطا: ${err.message}</p>`;
+            }
+        }
+
+        function addToQueue() {
+            const built = buildManualPayload();
+            const resultEl = document.getElementById("manualResult");
+            if (built.error) {
+                resultEl.innerHTML = `<p class="text-rose-600 font-bold text-sm">❌ ${built.error}</p>`;
+                return;
+            }
+            questionQueue.push(built.data);
+            renderQueue();
+            resultEl.innerHTML = `<p class="text-emerald-600 font-bold text-sm">✅ به صف اضافه شد (${questionQueue.length} سوال در صف).</p>`;
+            clearManualForm();
+        }
+
+        function renderQueue() {
+            const box = document.getElementById("queueBox");
+            const list = document.getElementById("queueList");
+            if (questionQueue.length === 0) {
+                box.classList.add("hidden");
+                return;
+            }
+            box.classList.remove("hidden");
+            list.innerHTML = questionQueue.map((q, idx) => `
+                <div class="border border-slate-200 rounded-xl p-3 bg-emerald-50 flex justify-between items-start gap-2">
+                    <div class="flex-1">
+                        <div class="text-xs font-bold text-emerald-700 mb-1">سوال ${idx + 1} — پایه ${q.grade} — ${q.book_name}</div>
+                        <div class="text-sm text-slate-700">${q.question}</div>
+                    </div>
+                    <button onclick="removeFromQueue(${idx})" class="text-rose-600 hover:underline text-xs font-bold">حذف</button>
+                </div>
+            `).join("");
+        }
+
+        function removeFromQueue(idx) {
+            questionQueue.splice(idx, 1);
+            renderQueue();
+        }
+
+        function clearQueue() {
+            if (!confirm("صف خالی شود؟")) return;
+            questionQueue = [];
+            renderQueue();
+        }
+
+        async function saveQueue() {
+            if (questionQueue.length === 0) return alert("صف خالی است.");
+            try {
+                const { error } = await window.sbClient.from('questions').insert(questionQueue);
+                if (error) throw new Error(error.message);
+                alert(`✅ ${questionQueue.length} سوال ذخیره شد.`);
+                questionQueue = [];
+                renderQueue();
+                await loadQuestions();
+            } catch (err) {
+                alert("❌ خطا: " + err.message);
+            }
+        }
 
         async function handleFileSelect(event) {
             const file = event.target.files[0];
             if (!file) return;
             document.getElementById("fileName").textContent = file.name;
             const resultEl = document.getElementById("importResult");
-            resultEl.innerHTML = `<p class="text-amber-600 font-bold">⏳ در حال خواندن فایل...</p>`;
+            resultEl.innerHTML = "";
+            showProgress("آماده‌سازی", 0, "در حال خواندن فایل...");
 
             const ext = file.name.split(".").pop().toLowerCase();
 
             try {
                 if (ext === "json") {
+                    showProgress("خواندن JSON", 10, "");
                     const text = await file.text();
+                    showProgress("پردازش JSON", 50, "");
                     const data = JSON.parse(text);
                     const arr = Array.isArray(data) ? data : (data.questions || []);
+                    if (!arr.length) throw new Error("فایل خالی است.");
+                    showProgress("ذخیره در Supabase", 70, `${arr.length} سوال...`);
                     await importQuestions(arr);
+                    showProgress("تمام", 100, "✅ ذخیره شد");
                     resultEl.innerHTML = `<p class="text-emerald-600 font-bold">✅ ${arr.length} سوال از JSON ذخیره شد.</p>`;
+                    setTimeout(hideProgress, 1500);
                 } else if (ext === "pdf") {
-                    const pdfResult = await readPdf(file);
-                    if (pdfResult.text.trim().length > 20) {
-                        openTextEditor(pdfResult.text);
-                        resultEl.innerHTML = `<p class="text-emerald-600 font-bold">✅ متن PDF استخراج شد.</p>`;
-                    } else {
-                        resultEl.innerHTML = `<p class="text-amber-600 font-bold">⚠️ متن PDF خالی بود (احتمالاً اسکن‌شده است). در حال اجرای OCR...</p>`;
-                        const ocrText = await ocrPdf(file);
-                        openTextEditor(ocrText);
-                        resultEl.innerHTML = `<p class="text-emerald-600 font-bold">✅ متن با OCR استخراج شد.</p>`;
-                    }
+                    await handlePdf(file);
                 } else if (ext === "docx" || ext === "doc") {
+                    showProgress("خواندن Word", 10, "لطفاً صبر کنید...");
                     const text = await readDocx(file);
+                    showProgress("استخراج متن", 100, "تمام شد");
                     openTextEditor(text);
                     resultEl.innerHTML = `<p class="text-emerald-600 font-bold">✅ متن Word استخراج شد.</p>`;
+                    setTimeout(hideProgress, 1500);
                 } else if (["png","jpg","jpeg"].includes(ext)) {
-                    resultEl.innerHTML = `<p class="text-amber-600 font-bold">⏳ در حال OCR تصویر...</p>`;
                     const ocrText = await ocrImage(file);
                     openTextEditor(ocrText);
                     resultEl.innerHTML = `<p class="text-emerald-600 font-bold">✅ متن با OCR استخراج شد.</p>`;
+                    setTimeout(hideProgress, 1500);
                 } else {
-                    resultEl.innerHTML = `<p class="text-rose-600 font-bold">❌ فرمت پشتیبانی نمی‌شود.</p>`;
+                    throw new Error("فرمت پشتیبانی نمی‌شود.");
                 }
             } catch (err) {
+                hideProgress();
                 resultEl.innerHTML = `<p class="text-rose-600 font-bold">❌ خطا: ${err.message}</p>`;
             }
         }
 
-        // ==================== PDF.js ====================
-        async function readPdf(file) {
+        async function handlePdf(file) {
+            showProgress("خواندن PDF", 10, "لطفاً صبر کنید...");
             const arrayBuffer = await file.arrayBuffer();
             const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const totalPages = pdf.numPages;
+            showProgress("استخراج متن", 20, `صفحه ۰ از ${totalPages}`);
+
             let fullText = "";
-            for (let i = 1; i <= pdf.numPages; i++) {
+            for (let i = 1; i <= totalPages; i++) {
                 const page = await pdf.getPage(i);
                 const textContent = await page.getTextContent();
                 const pageText = textContent.items.map(item => item.str).join(" ");
                 fullText += pageText + "\n";
+                showProgress("استخراج متن", 20 + (i / totalPages) * 60, `صفحه ${i} از ${totalPages}`);
             }
-            return { text: fullText, pdf };
+
+            if (fullText.trim().length > 20) {
+                showProgress("تمام", 100, "✅ متن PDF استخراج شد.");
+                openTextEditor(fullText);
+                document.getElementById("importResult").innerHTML = `<p class="text-emerald-600 font-bold">✅ متن PDF استخراج شد.</p>`;
+                setTimeout(hideProgress, 1500);
+            } else {
+                showProgress("PDF اسکن‌شده", 30, "شروع OCR...");
+                const ocrText = await ocrPdf(file);
+                openTextEditor(ocrText);
+                document.getElementById("importResult").innerHTML = `<p class="text-emerald-600 font-bold">✅ متن با OCR استخراج شد.</p>`;
+                setTimeout(hideProgress, 1500);
+            }
         }
 
-        // ==================== Mammoth.js ====================
         async function readDocx(file) {
             const arrayBuffer = await file.arrayBuffer();
             const result = await mammoth.extractRawText({ arrayBuffer });
             return result.value;
         }
 
-        // ==================== OCR ====================
         async function ocrImage(file) {
-            document.getElementById("ocrProgress").classList.remove("hidden");
-            document.getElementById("ocrBar").style.width = "0%";
-            document.getElementById("ocrStatus").textContent = "بارگذاری موتور OCR...";
-
+            showProgress("OCR", 5, "بارگذاری موتور OCR...");
             const worker = await Tesseract.createWorker("fas", 1, {
                 logger: m => {
                     if (m.status === "recognizing text") {
-                        document.getElementById("ocrBar").style.width = `${Math.round(m.progress * 100)}%`;
-                        document.getElementById("ocrStatus").textContent = `در حال خواندن متن... ${Math.round(m.progress * 100)}%`;
+                        showProgress("OCR تصویر", 10 + m.progress * 85, `در حال خواندن متن... ${Math.round(m.progress * 100)}%`);
                     } else {
-                        document.getElementById("ocrStatus").textContent = m.status;
+                        showProgress("OCR", 5, m.status || "در حال آماده‌سازی...");
                     }
                 }
             });
             const { data: { text } } = await worker.recognize(file);
             await worker.terminate();
-            document.getElementById("ocrProgress").classList.add("hidden");
+            showProgress("تمام", 100, "✅ متن استخراج شد.");
             return text;
         }
 
         async function ocrPdf(file) {
             const arrayBuffer = await file.arrayBuffer();
             const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const totalPages = pdf.numPages;
             let fullText = "";
             const canvas = document.createElement("canvas");
             const ctx = canvas.getContext("2d");
 
-            document.getElementById("ocrProgress").classList.remove("hidden");
-            document.getElementById("ocrBar").style.width = "0%";
-
+            showProgress("OCR PDF", 5, "بارگذاری موتور OCR...");
             const worker = await Tesseract.createWorker("fas", 1, {
                 logger: m => {
                     if (m.status === "recognizing text") {
-                        document.getElementById("ocrBar").style.width = `${Math.round(m.progress * 100)}%`;
-                        document.getElementById("ocrStatus").textContent = `صفحه ${currentPage} از ${pdf.numPages} — ${Math.round(m.progress * 100)}%`;
+                        const pageProgress = ((currentPage - 1) / totalPages) * 100;
+                        const totalProgress = pageProgress + (m.progress * 100 / totalPages);
+                        showProgress("OCR PDF", 10 + totalProgress * 0.85, `صفحه ${currentPage} از ${totalPages} — ${Math.round(m.progress * 100)}%`);
                     }
                 }
             });
 
             let currentPage = 1;
-            for (let i = 1; i <= pdf.numPages; i++) {
+            for (let i = 1; i <= totalPages; i++) {
                 currentPage = i;
                 const page = await pdf.getPage(i);
                 const viewport = page.getViewport({ scale: 2.0 });
@@ -278,11 +551,10 @@
                 fullText += text + "\n";
             }
             await worker.terminate();
-            document.getElementById("ocrProgress").classList.add("hidden");
+            showProgress("تمام", 100, "✅ OCR تمام شد.");
             return fullText;
         }
 
-        // ==================== ویرایشگر متن ====================
         function openTextEditor(text) {
             document.getElementById("textEditorBox").classList.remove("hidden");
             document.getElementById("rawText").value = text;
@@ -298,7 +570,6 @@
             document.getElementById("rawText").value = "";
         }
 
-        // ==================== تبدیل متن به سوال ====================
         function parseTextToQuestions() {
             const text = document.getElementById("rawText").value.trim();
             if (!text) return alert("متنی وجود ندارد.");
@@ -385,36 +656,55 @@
         function removeParsed(idx) { parsedQuestions.splice(idx, 1); renderParsedQuestions(); }
         function closeParsedBox() { document.getElementById("parsedBox").classList.add("hidden"); }
 
+        function addParsedToQueue() {
+            if (!parsedQuestions.length) return alert("سوالی وجود ندارد.");
+            const grade = Number(document.getElementById("dGrade").value) || 6;
+            const book = document.getElementById("dBook").value || "عمومی";
+            parsedQuestions.forEach(q => {
+                questionQueue.push({
+                    grade, book_name: book,
+                    chapter: document.getElementById("dChapter").value.trim(),
+                    lesson: document.getElementById("dLesson").value.trim(),
+                    level: document.getElementById("dLevel").value,
+                    difficulty: document.getElementById("dLevel").value,
+                    question: q.question,
+                    choices: q.choices,
+                    answer: q.answer,
+                    explanation: q.explanation || "",
+                    source: "imported",
+                    is_gifted: book === "تیزهوشان"
+                });
+            });
+            renderQueue();
+            alert(`✅ ${parsedQuestions.length} سوال به صف اضافه شد.`);
+        }
+
         async function saveParsedQuestions() {
             if (!parsedQuestions.length) return alert("سوالی برای ذخیره نیست.");
-            const grade = prompt("پایه تحصیلی (۱ تا ۶):", "6");
-            const book = prompt("نام کتاب (ریاضی/علوم/فارسی/اجتماعی/قرآن/هدیه‌های آسمان):", "عمومی");
-            const chapter = prompt("نام فصل (اختیاری):", "");
-            const lesson = prompt("نام درس (اختیاری):", "");
-            const level = prompt("سطح (ساده/متوسط/سخت/خیلی سخت):", "متوسط") || "متوسط";
-
+            const built = buildManualPayload();
+            if (built.error) {
+                alert("❌ لطفاً ابتدا در تب طراحی، پایه و کتاب را انتخاب کنید.");
+                return;
+            }
+            const base = built.data;
             const payload = parsedQuestions.map(q => ({
-                grade: Number(grade) || 6,
-                book_name: book || "عمومی",
-                chapter: chapter || "",
-                lesson: lesson || "",
-                level: level,
-                difficulty: level,
+                ...base,
                 question: q.question,
                 choices: q.choices,
                 answer: q.answer,
-                explanation: q.explanation || "",
-                source: "imported",
-                is_gifted: false
+                explanation: q.explanation || ""
             }));
-
-            const { error } = await window.sbClient.from('questions').insert(payload);
-            if (error) return alert("خطا: " + error.message);
-            alert(`✅ ${payload.length} سوال ذخیره شد.`);
-            parsedQuestions = [];
-            closeParsedBox();
-            closeTextEditor();
-            await loadQuestions();
+            try {
+                const { error } = await window.sbClient.from('questions').insert(payload);
+                if (error) throw new Error(error.message);
+                alert(`✅ ${payload.length} سوال ذخیره شد.`);
+                parsedQuestions = [];
+                closeParsedBox();
+                closeTextEditor();
+                await loadQuestions();
+            } catch (err) {
+                alert("❌ خطا: " + err.message);
+            }
         }
 
         async function importQuestions(arr) {
@@ -493,10 +783,10 @@
         }
 
         function openEditModal(id) {
-            const q = allQuestions.find(x => x.id === id);
-            if (!q) return;
+            const q = allQuestions.find(x => Number(x.id) === Number(id));
+            if (!q) return alert("سوال یافت نشد.");
             document.getElementById("editId").value = q.id;
-            document.getElementById("editGrade").value = q.grade;
+            document.getElementById("editGrade").value = q.grade || 6;
             document.getElementById("editBook").value = q.book_name || "";
             document.getElementById("editChapter").value = q.chapter || "";
             document.getElementById("editLesson").value = q.lesson || "";
@@ -519,10 +809,12 @@
         }
 
         async function saveEdit() {
-            const id = Number(document.getElementById("editId").value);
+            const id = document.getElementById("editId").value;
+            if (!id) return alert("شناسه سوال یافت نشد.");
+
             const payload = {
-                grade: Number(document.getElementById("editGrade").value),
-                book_name: document.getElementById("editBook").value.trim(),
+                grade: Number(document.getElementById("editGrade").value) || 6,
+                book_name: document.getElementById("editBook").value.trim() || "عمومی",
                 chapter: document.getElementById("editChapter").value.trim(),
                 lesson: document.getElementById("editLesson").value.trim(),
                 question: document.getElementById("editQuestion").value.trim(),
@@ -534,24 +826,34 @@
                 ],
                 answer: document.getElementById("editAnswer").value,
                 level: document.getElementById("editLevel").value,
+                difficulty: document.getElementById("editLevel").value,
                 explanation: document.getElementById("editExplanation").value.trim()
             };
-            const { error } = await window.sbClient.from('questions').update(payload).eq('id', id);
-            if (error) return alert("خطا: " + error.message);
-            alert("✅ سوال ویرایش شد.");
-            closeEditModal();
-            await loadQuestions();
+
+            if (!payload.question) return alert("متن سوال خالی است.");
+            if (payload.choices.some(c => !c)) return alert("همه گزینه‌ها باید پر باشند.");
+
+            try {
+                const { error } = await window.sbClient.from('questions').update(payload).eq('id', id);
+                if (error) throw new Error(error.message);
+                alert("✅ تغییرات ذخیره شد.");
+                closeEditModal();
+                await loadQuestions();
+            } catch (err) {
+                alert("❌ خطا: " + err.message);
+            }
         }
 
         async function deleteQuestion(id) {
             if (!confirm("این سوال حذف شود؟")) return;
-            const { error } = await window.sbClient.from('questions').delete().eq('id', id);
-            if (error) return alert("خطا: " + error.message);
-            await loadQuestions();
-        }
-
-        if (typeof pdfjsLib !== 'undefined') {
-            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            try {
+                const { error } = await window.sbClient.from('questions').delete().eq('id', id);
+                if (error) throw new Error(error.message);
+                alert("✅ حذف شد.");
+                await loadQuestions();
+            } catch (err) {
+                alert("❌ خطا: " + err.message);
+            }
         }
 
         loadQuestions();
