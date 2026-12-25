@@ -47,13 +47,13 @@
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div class="md:col-span-2">
                     <label class="block text-xs font-bold text-slate-600 mb-1">عنوان آزمون *</label>
-                    <input type="text" id="examTitle" placeholder="مثلاً: آزمون جامع پایه سوم" class="w-full px-4 py-2 border rounded-lg text-sm">
+                    <input type="text" id="examTitle" placeholder="مثلاً: آزمون جامع پایه ششم" class="w-full px-4 py-2 border rounded-lg text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">پایه تحصیلی *</label>
                     <select id="examGrade" class="w-full px-4 py-2 border rounded-lg text-sm">
-                        <option value="1">پایه اول</option><option value="2">پایه دوم</option><option value="3" selected>پایه سوم</option>
-                        <option value="4">پایه چهارم</option><option value="5">پایه پنجم</option><option value="6">پایه ششم</option>
+                        <option value="1">پایه اول</option><option value="2">پایه دوم</option><option value="3">پایه سوم</option>
+                        <option value="4">پایه چهارم</option><option value="5">پایه پنجم</option><option value="6" selected>پایه ششم</option>
                     </select>
                 </div>
                 <div>
@@ -156,7 +156,7 @@
                     <p class="font-bold mb-2">📌 روش‌های افزودن سوال:</p>
                     <ol class="list-decimal list-inside space-y-1 text-xs">
                         <li><b>پیست مستقیم متن:</b> متن را کپی کنید و در کادر پایین پیست کنید.</li>
-                        <li><b>آپلود فایل Word (.docx) یا PDF:</b> متن استخراج می‌شود (با اصلاح خودکار راست‌چین/چپ‌چین).</li>
+                        <li><b>آپلود فایل Word (.docx) یا PDF:</b> متن استخراج می‌شود.</li>
                         <li><b>تصاویر/شکل‌ها:</b> بعد از استخراج، در پنل ویرایشگر برای هر سوال می‌توانید عکس اضافه کنید.</li>
                     </ol>
                 </div>
@@ -165,10 +165,10 @@
                     <h3 class="font-bold text-emerald-800 text-sm mb-2">✏️ روش ۱: پیست مستقیم متن</h3>
                     <textarea id="pasteText" rows="6" placeholder="مثال:
 ۱- حاصل جمع ۲+۲ چند است؟
-الف- ۳
-ب- ۴
-ج- ۵
-د- ۶
+الف) ۳
+ب) ۴
+ج) ۵
+د) ۶
 پاسخ: ب" class="w-full px-3 py-2 border rounded-lg text-sm font-mono"></textarea>
                     <div class="flex flex-wrap gap-2 mt-3">
                         <button onclick="parseFromPaste()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg text-sm font-bold transition">🔍 تبدیل متن به سوال</button>
@@ -357,6 +357,27 @@
         let parsedQuestions = [];
         let bankQuestions = [];
 
+        // ⭐ ذخیره سبد توی localStorage
+        function saveCartBackup() {
+            try {
+                localStorage.setItem("examCart_backup", JSON.stringify(examCart));
+            } catch(e) { console.warn("ذخیره سبد ناموفق:", e); }
+        }
+
+        // ⭐ بازیابی سبد از localStorage
+        function loadCartBackup() {
+            try {
+                const backup = localStorage.getItem("examCart_backup");
+                if (backup) {
+                    const saved = JSON.parse(backup);
+                    if (Array.isArray(saved) && saved.length > 0) {
+                        examCart = saved;
+                        console.log("✅ سبد از localStorage بازیابی شد:", examCart.length, "سوال");
+                    }
+                }
+            } catch(e) { console.warn("بازیابی سبد ناموفق:", e); }
+        }
+
         // ==================== زمان‌بندی ====================
         function setScheduleNow() {
             const now = new Date();
@@ -390,76 +411,96 @@
             return String(text).replace(/\[(\d+)\/(\d+)\]/g, '<span class="frac"><span class="num">$1</span><span class="den">$2</span></span>');
         }
 
-        // ==================== ⭐ اصلاح‌کننده نهایی و هوشمند متن PDF ====================
+        // ==================== ⭐ اصلاح‌کننده هوشمند متن PDF ====================
         function fixBidiText(raw) {
             if (!raw) return "";
 
-            // ۱. حذف تگ‌های HTML و فرمول‌ها
             let text = raw.replace(/<[^>]+>/g, " ").replace(/\\\[|\\\]/g, " ");
-
-            // ۲. نرمال‌سازی اعداد عربی و فارسی
-            text = text.replace(/[٠-٩]/g, d => "۰۱۲۳۴۵۶۷۸۹".charAt("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
-            text = text.replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
-
-            // ۳. تمیزکاری خط تیره‌ها و فاصله‌ها
+            text = text.replace(/\\frac\{(\d+)\}\{(\d+)\}/g, "[$1/$2]");
+            text = text.replace(/[٠-٩]/g, d => "0123456789".charAt("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+            text = text.replace(/[۰-۹]/g, d => "0123456789".charAt("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
             text = text.replace(/[–—−]/g, "-").replace(/\u200c/g, " ").replace(/[ \t]+/g, " ");
 
-            // ۴. اصلاح کلمات شکسته معروف
-            text = text.replace(/هیچکد\s*ام/g, "هیچکدام");
-            text = text.replace(/هیچ\s*کدام/g, "هیچکدام");
-            text = text.replace(/چهارمین/g, "چهارمین");
-            text = text.replace(/سومین/g, "سومین");
-            text = text.replace(/اولین/g, "اولین");
-            text = text.replace(/دومین/g, "دومین");
-
-            // ۵. چسباندن اعداد با فاصله (مثل ۲ ۵ ۷ ۰ → ۲۵۷۰)
-            text = text.replace(/(\d)\s+(\d)/g, "$1$2");
-
-            // ۶. اگر PDF همه چیز را در یک خط طولانی ریخته بود، آن را به خطوط جداگانه بشکنیم
-            text = text.replace(/(\d+)\s*-\s*(?=[آ-یA-Za-z])/g, "\n$1- ");
-            text = text.replace(/(الف|ب|ج|د)\s*-\s*/g, "\n$1- ");
-
-            let lines = text.split("\n").map(l => l.trim()).filter(l => l.length > 0);
-
-            // ۷. شکستن خطوطی که چند گزینه دارند
-            let finalLines = [];
-            for (const line of lines) {
-                if (/(الف|ب|ج|د)\s*-/.test(line) && (line.match(/(الف|ب|ج|د)\s*-/g) || []).length > 1) {
-                    const parts = line.split(/(?=(?:الف|ب|ج|د)\s*-)/);
-                    parts.forEach(p => { if (p.trim()) finalLines.push(p.trim()); });
-                } else {
-                    finalLines.push(line);
+            let lines = text.split("\n");
+            let cutoffIndex = -1;
+            for (let i = 0; i < lines.length; i++) {
+                if (/ویژه\s*آموزگار|پاسخنامه\s*تشریحی|جدا\s*از\s*برگه/.test(lines[i])) {
+                    cutoffIndex = i;
+                    break;
                 }
             }
+            if (cutoffIndex > 0) lines = lines.slice(0, cutoffIndex);
 
-            // ۸. مرتب‌سازی گزینه‌ها در صورت برعکس بودن
-            let sorted = [];
-            let i = 0;
-            while (i < finalLines.length) {
-                const line = finalLines[i];
-                if (/^([الفبجدر])\s*-\s*/.test(line)) {
-                    let opts = [];
-                    while (i < finalLines.length && /^([الفبجدر])\s*-\s*/.test(finalLines[i])) {
-                        opts.push(finalLines[i]);
+            lines = lines.map(l => l.trim()).filter(l => l.length > 0);
+
+            // چسباندن کسرهای چندخطی
+            let merged = [];
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                if (/^\d+\s*$/.test(line) && i + 1 < lines.length) {
+                    const nextLine = lines[i + 1];
+                    const m = nextLine.match(/^(\d+)\s*[\(]?(الف|ب|ج|د)[\)]?(.*)$/);
+                    if (m) {
+                        merged.push(`[${line}/${m[1]}] ${m[2]}) ${m[3].trim()}`.trim());
                         i++;
+                        continue;
                     }
-                    const orderMap = { "الف": 0, "ب": 1, "ج": 2, "د": 3 };
-                    opts.sort((a, b) => {
-                        const ma = a.match(/^([الفبجدر])/);
-                        const mb = b.match(/^([الفبجدر])/);
-                        return (orderMap[ma ? ma[1] : "الف"] ?? 0) - (orderMap[mb ? mb[1] : "الف"] ?? 0);
-                    });
-                    sorted.push(...opts);
-                } else {
-                    sorted.push(line);
-                    i++;
                 }
+                merged.push(line);
             }
+            lines = merged;
 
-            return sorted.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+            // تبدیل گزینه‌های افقی
+            let expanded = [];
+            for (const line of lines) {
+                const fullPattern = /((?:الف|ب|ج|د)\s*[\)]?\s*[-.]?\s*[\d\[\]\/]+|[\d\[\]\/]+\s*[\(]?\s*(?:الف|ب|ج|د)\s*[\)]?)/g;
+                const matches = line.match(fullPattern);
+                if (matches && matches.length >= 2) {
+                    let parts = [];
+                    let match, lastIndex = 0;
+                    while ((match = fullPattern.exec(line)) !== null) {
+                        if (match.index > lastIndex) {
+                            const before = line.substring(lastIndex, match.index).trim();
+                            if (before) parts.push({ type: 'text', value: before });
+                        }
+                        parts.push({ type: 'option', value: match[0].trim() });
+                        lastIndex = match.index + match[0].length;
+                    }
+                    if (lastIndex < line.length) {
+                        const after = line.substring(lastIndex).trim();
+                        if (after) parts.push({ type: 'text', value: after });
+                    }
+                    if (parts.filter(p => p.type === 'option').length >= 2) {
+                        for (const part of parts) {
+                            if (part.type === 'text') expanded.push(part.value);
+                            else {
+                                let opt = part.value;
+                                let m1 = opt.match(/^(.+?)\s*[\(]?(الف|ب|ج|د)[\)]?\s*$/);
+                                if (m1 && /^[\d\[\]\/\s]+$/.test(m1[1].trim())) opt = `${m1[2]}) ${m1[1].trim()}`;
+                                let m2 = opt.match(/^(الف|ب|ج|د)\s*[\)]?\s*[-.]?\s*(.+)$/);
+                                if (m2) opt = `${m2[1]}) ${m2[2].trim()}`;
+                                expanded.push(opt);
+                            }
+                        }
+                        continue;
+                    }
+                }
+                expanded.push(line);
+            }
+            lines = expanded;
+
+            // نرمال‌سازی گزینه‌های تک‌خطی
+            lines = lines.map(line => {
+                const m1 = line.match(/^([\d\[\]\/\s]+)\s*[\(]?(الف|ب|ج|د)[\)]?\s*$/);
+                if (m1 && /^[\d\[\]\/\s]+$/.test(m1[1].trim())) return `${m1[2]}) ${m1[1].trim()}`;
+                const m2 = line.match(/^[\(]?(الف|ب|ج|د)[\)]?\s*[-.]?\s*(.+)$/);
+                if (m2) return `${m2[1]}) ${m2[2].trim()}`;
+                return line;
+            });
+
+            return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
         }
 
-        // ⭐ اصلاح خودکار متن خام از داخل کادر
         function autoFixRawText() {
             const raw = document.getElementById("rawText").value;
             document.getElementById("rawText").value = fixBidiText(raw);
@@ -467,6 +508,7 @@
 
         // ==================== سبد آزمون ====================
         function renderExamCart() {
+            saveCartBackup(); // ⭐ ذخیره خودکار
             const box = document.getElementById("examCartList");
             document.getElementById("examCountBadge").textContent = `${examCart.length} سوال`;
             if (examCart.length === 0) {
@@ -540,7 +582,10 @@
                 explanation: q.explanation, source: "custom", is_gifted: false
             };
             const { error } = await window.sbClient.from('questions').insert([payload]);
-            if (error) { alert("خطا: " + error.message); return; }
+            if (error) {
+                document.getElementById("manualMsg").innerHTML = `<div class="bg-rose-100 text-rose-800 p-2 rounded-lg text-xs font-bold">❌ خطا: ${error.message}</div>`;
+                return;
+            }
             document.getElementById("manualMsg").innerHTML = `<div class="bg-emerald-100 text-emerald-800 p-2 rounded-lg text-xs font-bold">✅ در بانک ذخیره شد.</div>`;
             clearManualForm(true);
         }
@@ -602,7 +647,7 @@
         async function handleDocxFile(file) {
             updateProgress(10, "لود کتابخانه Word...", "");
             const ok = await ensureMammoth();
-            if (!ok) throw new Error("کتابخانه Word لود نشد. از روش پیست متن استفاده کنید.");
+            if (!ok) throw new Error("کتابخانه Word لود نشد.");
             const arrayBuffer = await file.arrayBuffer();
             const result = await mammoth.extractRawText({ arrayBuffer });
             const text = fixBidiText(result.value || "");
@@ -674,7 +719,7 @@
                     question: text.substring(0, 500),
                     choices: ["-", "-", "-", "-"], answer: "A", explanation: "", image_url: null
                 }];
-                alert("فرمت سوالات تشخیص داده نشد. یک سوال پیش‌فرض با متن خام ساخته شد تا دستی ویرایش کنید.");
+                alert("فرمت سوالات تشخیص داده نشد. یک سوال پیش‌فرض ساخته شد.");
             }
             renderParsedBox();
         }
@@ -685,8 +730,8 @@
             let current = null;
 
             for (const line of lines) {
-                const qMatch = line.match(/^(?:سوال\s*)?(\d+)\s*[-.\)]\s*(.*)$/);
-                if (qMatch) {
+                const qMatch = line.match(/^(?:سوال\s*)?[\(]?(\d+)[\)\-.]?\s+(.+)$/);
+                if (qMatch && parseInt(qMatch[1]) > 0) {
                     if (current && current.question.trim()) results.push(current);
                     current = {
                         book_name: document.getElementById("mBook").value || "عمومی",
@@ -699,7 +744,7 @@
 
                 if (!current) continue;
 
-                const optMatch = line.match(/^([الفبجدر]|[a-dA-D])\s*[-.\)]\s*(.+)$/);
+                const optMatch = line.match(/^(الف|ب|ج|د)\s*[\)\-.]?\s+(.+)$/);
                 if (optMatch) {
                     current.choices.push(optMatch[2].trim());
                     continue;
@@ -716,7 +761,7 @@
                 const expMatch = line.match(/^(?:توضیح|شرح)\s*[:：]\s*(.+)$/i);
                 if (expMatch) { current.explanation = expMatch[1].trim(); continue; }
 
-                current.question += " " + line;
+                if (current.choices.length === 0) current.question += " " + line;
             }
 
             if (current && current.question.trim()) results.push(current);
@@ -935,8 +980,8 @@
                 questions: examCart, question_times: questionTimes,
                 is_comprehensive: false, book_name: examCart[0]?.book_name || "عمومی",
                 start_at: startAt ? new Date(startAt).toISOString() : null,
-                end_at: endAt ? new Date(endAt).toISOString() : null,
-                created_by: loggedUser.username || ""
+                end_at: endAt ? new Date(endAt).toISOString() : null
+                // ⭐ created_by حذف شد تا خطا نده
             };
 
             document.getElementById("submitBtn").disabled = true;
@@ -974,6 +1019,7 @@
         }
 
         // ==================== راه‌اندازی ====================
+        loadCartBackup(); // ⭐ بازیابی سبد از localStorage
         renderExamCart();
         updateLibStatusBar();
     </script>
